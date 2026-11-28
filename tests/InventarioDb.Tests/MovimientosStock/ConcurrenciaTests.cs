@@ -80,8 +80,9 @@ public class ConcurrenciaTests(SqlServerFixture db)
         await ScalarAsync<int>(
             """
             INSERT dbo.Productos (SKU, Nombre, CategoriaId, PrecioUnitario)
-            OUTPUT INSERTED.Id
             SELECT @sku, N'Producto de prueba de concurrencia', MIN(Id), 1 FROM dbo.Categorias;
+            SELECT CAST(SCOPE_IDENTITY() AS INT); -- Productos has a trigger: no OUTPUT without INTO
+
             """,
             null);
 

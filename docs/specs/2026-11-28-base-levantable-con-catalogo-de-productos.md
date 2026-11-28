@@ -241,3 +241,7 @@ Each task ends with the test that proves it; the validate command must pass at t
   and `MovimientosInventario` gets no direct write, so stock only changes through
   `sp_RegistrarMovimiento` and the kárdex keeps squaring. Kept in the comment and the last
   `GRANT` block of `database/scripts/190_UsuarioAplicacion.sql`; the brief records it too.
+  Since column-level `DENY` does not exist for `INSERT`, the trigger
+  `TR_Productos_StockInicialCero` (`130_StockInicialProductos.sql`, error 52010) makes every new
+  product start with `StockActual = 0`; tested by `database/tests/160_StockInicialProductos.sql`.
+  This replaces "no triggers" in Out of scope for this one rule.

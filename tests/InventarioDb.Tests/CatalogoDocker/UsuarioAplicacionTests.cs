@@ -14,6 +14,9 @@ public class UsuarioAplicacionTests(SqlServerFixture db)
     private const int ColumnPermissionDenied = 230;
     private const int CreateTableDenied = 262;
 
+    /// <summary>TR_Productos_StockInicialCero: a new product must start with StockActual = 0.</summary>
+    private const int NewProductWithStock = 52010;
+
     [Fact]
     public async Task ConnectsToInventarioDb()
     {
@@ -47,6 +50,7 @@ public class UsuarioAplicacionTests(SqlServerFixture db)
     [InlineData("UPDATE dbo.Productos SET StockActual = 999 WHERE SKU = N'ELE-001';", ColumnPermissionDenied)]
     [InlineData("UPDATE dbo.Productos SET FechaCreacion = SYSUTCDATETIME() WHERE SKU = N'ELE-001';", ColumnPermissionDenied)]
     [InlineData("CREATE TABLE dbo.NoPermitida (Id INT);", CreateTableDenied)]
+    [InlineData("INSERT dbo.Productos (SKU, Nombre, CategoriaId, PrecioUnitario, StockActual) SELECT N'TST-API', N'Prueba', MIN(Id), 1, 5 FROM dbo.Categorias;", NewProductWithStock)]
     public async Task IsDeniedAndChangesNothing(string sql, int expectedError)
     {
         var antes = await SnapshotAsync();
@@ -99,7 +103,11 @@ public class UsuarioAplicacionTests(SqlServerFixture db)
         }
         finally
         {
-            await transaction.RollbackAsync();
+            // A trigger error already rolled the transaction back on the server.
+            if (transaction.Connection is not null)
+            {
+                await transaction.RollbackAsync();
+            }
         }
     }
 #pragma warning restore CA2100

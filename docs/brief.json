@@ -55,7 +55,7 @@
     },
     {
       "question": "¿La API puede insertar o actualizar directamente en el catálogo (categorías y productos)?",
-      "assumed": "Decidido por el dueño (2026-11-28): sí, inserta y actualiza Categorias y Productos; sigue sin borrar. StockActual solo cambia con sp_RegistrarMovimiento y los movimientos no se escriben directamente, para que el kárdex cuadre."
+      "assumed": "Decidido por el dueño (2026-11-28): sí, inserta y actualiza Categorias y Productos; sigue sin borrar. StockActual solo cambia con sp_RegistrarMovimiento y los movimientos no se escriben directamente, para que el kárdex cuadre; todo producto nuevo empieza con StockActual = 0 (trigger)."
     },
     {
       "question": "¿Cómo se manejan las contraseñas de la base?",

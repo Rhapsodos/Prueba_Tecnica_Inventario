@@ -56,6 +56,8 @@ dotnet test InventarioDb.sln  # spins up its own isolated SQL Server (random por
   (se desactiva con `Activo = 0`), cambiar `StockActual` directamente (solo con
   `sp_RegistrarMovimiento`) ni cambiar el esquema.
   Su contraseña es `APP_DB_PASSWORD` de `.env`.
+- Trigger `TR_Productos_StockInicialCero`: todo producto nuevo empieza con `StockActual = 0`
+  (error 52010 si no); su stock llega con una `ENTRADA`.
 
 ### Conectarse desde .NET
 
@@ -79,6 +81,10 @@ var total = (int)(await command.ExecuteScalarAsync())!;
   o en variables de entorno, nunca en un `appsettings.json` subido a git.
 - `TrustServerCertificate=True` es **solo para local**: el contenedor usa un certificado
   autofirmado. En otros entornos usa un certificado válido.
+- `Productos` tiene un trigger, así que SQL Server no acepta `INSERT ... OUTPUT` sin `INTO` en
+  esa tabla. Con EF Core 7 o posterior, decláralo para que use otra forma de leer el Id:
+  `modelBuilder.Entity<Producto>().ToTable("Productos", t => t.HasTrigger("TR_Productos_StockInicialCero"));`
+  Con SqlClient, usa `SELECT SCOPE_IDENTITY()` después del `INSERT`.
 
 ### Movimientos de inventario
 
@@ -101,6 +107,7 @@ EXEC dbo.sp_RegistrarMovimiento
 | 52004 | El producto está inactivo |
 | 52005 | Stock insuficiente: el movimiento lo dejaría negativo (no se guarda nada) |
 | 52006 | El stock superaría el máximo de `INT` |
+| 52010 | Se insertó un producto con `StockActual` distinto de 0 (trigger de `Productos`) |
 
 - `vw_StockActual`: stock por producto con su categoría y `BajoStockMinimo`
   (`StockActual < StockMinimo`).
