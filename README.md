@@ -17,6 +17,64 @@ dotnet restore InventarioDb.sln --locked-mode
 dotnet test InventarioDb.sln  # spins up its own isolated SQL Server (random port)
 ```
 
+## Levantar la base y conectarse
+
+1. Copia la configuración y cambia las contraseñas (8+ caracteres con mayúscula, minúscula,
+   número y símbolo; sin `'`, `"` ni `$`):
+
+   ```bash
+   cp .env.example .env   # edita MSSQL_SA_PASSWORD y APP_DB_PASSWORD
+   ```
+
+2. Levanta SQL Server 2022 y deja que el servicio `init` cree todo:
+
+   ```bash
+   docker compose up -d
+   docker compose logs init      # termina con "InventarioDB lista."
+   ```
+
+   `init` espera a que `db` esté sano (healthcheck) y corre en orden `database/scripts/*.sql`.
+   Los scripts se pueden repetir: `docker compose up -d` o `docker compose run --rm init` otra vez
+   no duplica ni pisa datos.
+
+3. El puerto en tu máquina es `PORT` de `.env` (14330 por defecto). Con `PORT=0` Docker elige uno
+   libre: `docker compose port db 1433`.
+
+4. Los datos viven en el volumen `inventario-datos`: sobreviven a `docker compose down`.
+   Para empezar de cero: `docker compose down -v`.
+
+### Qué se crea
+
+- Base `InventarioDB` (collation `Modern_Spanish_CI_AS`).
+- Tablas `Categorias` y `Productos`, con claves, índices y restricciones (`database/scripts/1NN_*.sql`).
+- Datos de ejemplo: 5 categorías y 20 productos (stock inicial 0).
+- Login y usuario `InventarioApi` (rol `RolApiInventario`) para la API: lee tablas y vistas y
+  ejecuta procedimientos; **no** puede borrar, insertar, actualizar ni cambiar el esquema.
+  Su contraseña es `APP_DB_PASSWORD` de `.env`.
+
+### Conectarse desde .NET
+
+Cadena de conexión de ejemplo (usuario de la API):
+
+```text
+Server=localhost,14330;Database=InventarioDB;User Id=InventarioApi;Password=<APP_DB_PASSWORD>;Encrypt=True;TrustServerCertificate=True
+```
+
+```csharp
+using Microsoft.Data.SqlClient;
+
+var connectionString = builder.Configuration.GetConnectionString("Inventario");
+await using var connection = new SqlConnection(connectionString);
+await connection.OpenAsync();
+await using var command = new SqlCommand("SELECT COUNT(*) FROM dbo.Productos;", connection);
+var total = (int)(await command.ExecuteScalarAsync())!;
+```
+
+- Guarda la cadena en user-secrets (`dotnet user-secrets set "ConnectionStrings:Inventario" "..."`)
+  o en variables de entorno, nunca en un `appsettings.json` subido a git.
+- `TrustServerCertificate=True` es **solo para local**: el contenedor usa un certificado
+  autofirmado. En otros entornos usa un certificado válido.
+
 Validate everything (format, build, tests):
 
 ```bash
