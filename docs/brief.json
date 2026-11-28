@@ -1,0 +1,68 @@
+{
+  "name": "Base de Datos de Inventario",
+  "slug": "inventario-db",
+  "oneLiner": "Base de datos SQL Server dockerizada para gestionar productos, categorías y movimientos de inventario, lista para que una API REST en .NET la consuma.",
+  "audience": "Desarrolladores .NET que van a construir una API REST de inventario y necesitan un esquema sólido, consistente y fácil de levantar en local con un solo comando.",
+  "features": [
+    {
+      "id": "catalogo-docker",
+      "title": "Base levantable con catálogo de productos",
+      "description": "Archivo docker compose con SQL Server 2022 que al ejecutar 'docker compose up' crea la base 'InventarioDB' (collation Modern_Spanish_CI_AS) y corre en orden los scripts de inicialización, que se pueden ejecutar más de una vez sin romper nada. Tiene volumen persistente, healthcheck y credenciales leídas de un archivo .env, con un .env.example de ejemplo. Tabla Categorias: Id INT IDENTITY PK; Nombre NVARCHAR(100) NOT NULL UNIQUE; Descripcion NVARCHAR(500) NULL; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Tabla Productos: Id INT IDENTITY PK; SKU NVARCHAR(50) NOT NULL UNIQUE; Nombre NVARCHAR(150) NOT NULL con índice; Descripcion NVARCHAR(1000) NULL; CategoriaId INT NOT NULL FK a Categorias con índice; PrecioUnitario DECIMAL(18,2) NOT NULL CHECK >= 0; StockActual INT NOT NULL DEFAULT 0 CHECK >= 0; StockMinimo INT NOT NULL DEFAULT 0 CHECK >= 0; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Carga datos de ejemplo (unas 5 categorías y unos 20 productos) y crea un usuario de aplicación con permisos limitados para la API (lectura de tablas y vistas, ejecución de procedimientos, sin borrar). Queda terminado cuando, desde cero, 'docker compose up' deja la base lista, 'dotnet test' confirma que las tablas, las columnas, las restricciones y los datos existen, y el README explica cómo levantarla y conectarse desde .NET con una cadena de conexión de ejemplo.",
+      "dependsOn": []
+    },
+    {
+      "id": "movimientos-stock",
+      "title": "Movimientos de inventario y control de stock",
+      "description": "Tabla MovimientosInventario: Id BIGINT IDENTITY PK; ProductoId INT NOT NULL FK a Productos; Tipo NVARCHAR(10) NOT NULL CHECK IN ('ENTRADA','SALIDA','AJUSTE'); Cantidad INT NOT NULL (CHECK: > 0 para ENTRADA y SALIDA, <> 0 para AJUSTE, que suma o resta); StockAnterior INT NOT NULL; StockResultante INT NOT NULL CHECK >= 0; Motivo NVARCHAR(250) NULL; Referencia NVARCHAR(100) NULL; Usuario NVARCHAR(100) NULL; Fecha DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); índice por (ProductoId, Fecha). El procedimiento almacenado 'sp_RegistrarMovimiento' guarda el movimiento y actualiza Productos.StockActual en una sola transacción, con bloqueo de la fila del producto para que dos movimientos simultáneos no se pisen, y rechaza con un error claro una salida o un ajuste que deje el stock negativo, o cualquier movimiento de un producto inactivo o inexistente. Agrega las vistas 'vw_StockActual' (stock por producto con su categoría y una marca de bajo stock mínimo) y 'vw_Kardex' (historial cronológico por producto), además de movimientos de ejemplo coherentes con el stock de los datos de ejemplo. Queda terminado cuando 'dotnet test' demuestra que las entradas suben el stock, las salidas lo bajan, los ajustes suman o restan, una salida mayor al stock falla sin dejar cambios y el kárdex cuadra con el stock actual.",
+      "dependsOn": [
+        "catalogo-docker"
+      ]
+    }
+  ],
+  "design": {
+    "direction": "Sin interfaz visual: es una base de datos. Nombres de tablas y columnas en español, en PascalCase, consistentes y autoexplicativos.",
+    "palette": [
+      "#1f2937",
+      "#3b82f6"
+    ],
+    "typography": "No aplica (sin interfaz)",
+    "chosenByAi": true
+  },
+  "stack": {
+    "summary": "SQL Server 2022 corriendo en Docker, con herramientas y pruebas en .NET (sin Node): se levanta con un comando, se crean las tablas solas y vienen datos de ejemplo para probar.",
+    "technical": "SQL Server 2022 (imagen mcr.microsoft.com/mssql/server:2022-latest) con docker compose: servicio db y servicio init con sqlcmd (mssql-tools18) que ejecuta scripts T-SQL numerados e idempotentes desde /database/scripts. Herramientas solo en .NET 10 SDK, sin Node ni npm: solución InventarioDb.sln con un proyecto de pruebas xUnit (tests/InventarioDb.Tests) que usa Testcontainers.MsSql para levantar un SQL Server 2022 aislado en un puerto aleatorio, ejecuta los scripts de /database/scripts dos veces con Microsoft.Data.SqlClient (separando por GO) para comprobar que se pueden repetir, y luego corre las pruebas T-SQL de /database/tests (con THROW si fallan). Validación: 'dotnet format --verify-no-changes' + 'dotnet build' + 'dotnet test'. También se conservan los scripts run-tests (PowerShell y bash) para probar contra el stack levantado. Configuración en .env y documentación en README.md."
+  },
+  "decisions": [
+    {
+      "question": "¿Se pueden borrar productos o categorías que ya tienen movimientos?",
+      "assumed": "No se borran físicamente: se desactivan con el campo Activo = 0, y las claves foráneas impiden borrar registros que tengan historial."
+    },
+    {
+      "question": "¿Las cantidades pueden tener decimales (kilos, litros)?",
+      "assumed": "Solo cantidades enteras (unidades)."
+    },
+    {
+      "question": "¿Se manejan varias monedas en los precios?",
+      "assumed": "Una sola moneda, con DECIMAL(18,2) y sin campo de moneda."
+    },
+    {
+      "question": "¿Cómo funciona un AJUSTE?",
+      "assumed": "Suma o resta la cantidad indicada (positiva o negativa, nunca 0), sin dejar nunca el stock negativo."
+    },
+    {
+      "question": "¿Quién registra cada movimiento?",
+      "assumed": "Un campo de texto 'Usuario' opcional que llenará la API; no hay tabla de usuarios ni login en la base."
+    },
+    {
+      "question": "¿Cómo se manejan las contraseñas de la base?",
+      "assumed": "La contraseña del usuario sa y la del usuario de la aplicación van en .env, que no se sube al repositorio; solo se versiona .env.example."
+    }
+  ],
+  "outOfScope": [
+    "La API REST en .NET (será la siguiente etapa)",
+    "Varios almacenes o bodegas",
+    "Usuarios, roles e inicio de sesión",
+    "Compras, ventas, proveedores o facturación",
+    "Despliegue en la nube y respaldos automáticos"
+  ]
+}

@@ -1,0 +1,2 @@
+# AIOS settings for this project (see AIOS docs/recipes.md). The base step adds the commands.
+branches: { develop: develop, main: main }
