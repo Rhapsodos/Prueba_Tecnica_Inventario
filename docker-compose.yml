@@ -1,6 +1,6 @@
-# Base stack: only the SQL Server 2022 service.
-# The catalogo-docker feature adds the `init` service (sqlcmd over database/scripts),
-# the persistent volume, the healthcheck and the app-user credentials.
+# SQL Server 2022 (`db`) plus a one-shot `init` service that runs database/scripts with sqlcmd
+# once `db` is healthy. Data lives in the `inventario-datos` volume; reset with `docker compose down -v`.
+# Every credential comes from .env (copy .env.example).
 name: inventario-db
 
 services:
@@ -14,4 +14,29 @@ services:
       # Host port comes from PORT so several copies can run side by side.
       - "${PORT:-14330}:1433"
     volumes:
+      - inventario-datos:/var/opt/mssql
       - ./database:/database:ro
+    healthcheck:
+      # $$ so the container expands the variable, not compose.
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q \"SELECT 1\" > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  init:
+    # Same image: it already ships mssql-tools18 (sqlcmd).
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env (copy .env.example)}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env (copy .env.example)}
+    volumes:
+      - ./database:/database:ro
+    entrypoint: ["/bin/bash", "/database/init.sh"]
+
+volumes:
+  inventario-datos:
