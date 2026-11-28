@@ -11,21 +11,43 @@ public static class SqlScriptRunner
             ? Directory.GetFiles(folder, "*.sql").OrderBy(Path.GetFileName, StringComparer.Ordinal).ToList()
             : [];
 
-    public static async Task RunFolderAsync(string connectionString, string folder)
+    public static async Task RunFolderAsync(
+        string connectionString, string folder, IReadOnlyDictionary<string, string>? variables = null)
     {
         foreach (var file in OrderedFiles(folder))
         {
-            await RunFileAsync(connectionString, file);
+            await RunFileAsync(connectionString, file, variables);
         }
+    }
+
+    /// <summary>
+    /// Replaces sqlcmd variables <c>$(NAME)</c> for the given names only, like <c>sqlcmd -v</c>.
+    /// Any other <c>$(...)</c> is left untouched.
+    /// </summary>
+    public static string ApplyVariables(string script, IReadOnlyDictionary<string, string>? variables)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        if (variables is null)
+        {
+            return script;
+        }
+
+        foreach (var (name, value) in variables)
+        {
+            script = script.Replace("$(" + name + ")", value, StringComparison.Ordinal);
+        }
+
+        return script;
     }
 
     /// <summary>
     /// Runs one file on a fresh connection, so a <c>USE</c> inside a script never leaks into the next.
     /// Errors are rethrown with the file name and batch number.
     /// </summary>
-    public static async Task RunFileAsync(string connectionString, string file)
+    public static async Task RunFileAsync(
+        string connectionString, string file, IReadOnlyDictionary<string, string>? variables = null)
     {
-        var script = await File.ReadAllTextAsync(file);
+        var script = ApplyVariables(await File.ReadAllTextAsync(file), variables);
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
 
