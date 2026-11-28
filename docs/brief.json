@@ -54,6 +54,10 @@
       "assumed": "Un campo de texto 'Usuario' opcional que llenará la API; no hay tabla de usuarios ni login en la base."
     },
     {
+      "question": "¿La API puede insertar o actualizar directamente en el catálogo (categorías y productos)?",
+      "assumed": "Decidido por el dueño (2026-11-28): sí, inserta y actualiza Categorias y Productos; sigue sin borrar. StockActual solo cambia con sp_RegistrarMovimiento y los movimientos no se escriben directamente, para que el kárdex cuadre."
+    },
+    {
       "question": "¿Cómo se manejan las contraseñas de la base?",
       "assumed": "La contraseña del usuario sa y la del usuario de la aplicación van en .env, que no se sube al repositorio; solo se versiona .env.example."
     }

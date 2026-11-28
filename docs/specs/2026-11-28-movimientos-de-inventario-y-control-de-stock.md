@@ -64,7 +64,8 @@ and the kárdex squares with the current stock.
 
 7. **Permissions**: none added. `catalogo-docker` grants `SELECT` and `EXECUTE` on schema `dbo`
    and denies `DELETE`; the API runs the procedure (ownership chaining writes the tables) and
-   reads the views, but cannot insert movements directly.
+   reads the views, but cannot insert movements directly. (Later owner decision: the API may
+   insert and update the catalog, except `Productos.StockActual`; see `190_UsuarioAplicacion.sql`.)
 
 ## Tests
 

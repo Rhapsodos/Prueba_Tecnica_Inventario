@@ -3,11 +3,15 @@ using Microsoft.Data.SqlClient;
 
 namespace InventarioDb.Tests.CatalogoDocker;
 
-/// <summary>The API's login InventarioApi reads, but cannot delete, insert, update or change the schema.</summary>
+/// <summary>
+/// The API's login InventarioApi reads, inserts and updates the catalog (owner decision, see
+/// 190_UsuarioAplicacion.sql), but cannot delete, change StockActual directly or change the schema.
+/// </summary>
 [Collection(SqlServerGroup.Name)]
 public class UsuarioAplicacionTests(SqlServerFixture db)
 {
     private const int PermissionDenied = 229;
+    private const int ColumnPermissionDenied = 230;
     private const int CreateTableDenied = 262;
 
     [Fact]
@@ -23,22 +27,37 @@ public class UsuarioAplicacionTests(SqlServerFixture db)
             "SELECT COUNT(*) FROM dbo.Productos AS p JOIN dbo.Categorias AS c ON c.Id = p.CategoriaId;"));
 
     [Theory]
+    [InlineData("INSERT dbo.Categorias (Nombre, Descripcion) VALUES (N'Jardinería', N'Prueba');")]
+    [InlineData("INSERT dbo.Productos (SKU, Nombre, CategoriaId, PrecioUnitario, StockMinimo) SELECT N'TST-API', N'Prueba', MIN(Id), 9.99, 2 FROM dbo.Categorias;")]
+    [InlineData("UPDATE dbo.Productos SET PrecioUnitario = 1.50, Nombre = N'Editado', FechaModificacion = SYSUTCDATETIME() WHERE SKU = N'ELE-001';")]
+    [InlineData("UPDATE dbo.Productos SET Activo = 0, FechaModificacion = SYSUTCDATETIME() WHERE SKU = N'ELE-001';")]
+    [InlineData("UPDATE dbo.Categorias SET Descripcion = N'Editada', FechaModificacion = SYSUTCDATETIME() WHERE Nombre = N'Alimentos';")]
+    public async Task InsertsAndUpdatesTheCatalog(string sql)
+    {
+        var antes = await SnapshotAsync();
+
+        Assert.Equal(1, await RolledBackNonQueryAsync(sql));
+
+        Assert.Equal(antes, await SnapshotAsync());
+    }
+
+    [Theory]
     [InlineData("DELETE FROM dbo.Productos WHERE SKU = N'ELE-001';", PermissionDenied)]
     [InlineData("DELETE FROM dbo.Categorias WHERE Nombre = N'Alimentos';", PermissionDenied)]
-    [InlineData("INSERT dbo.Categorias (Nombre) VALUES (N'No permitida');", PermissionDenied)]
-    [InlineData("UPDATE dbo.Productos SET PrecioUnitario = 0 WHERE SKU = N'ELE-001';", PermissionDenied)]
+    [InlineData("UPDATE dbo.Productos SET StockActual = 999 WHERE SKU = N'ELE-001';", ColumnPermissionDenied)]
+    [InlineData("UPDATE dbo.Productos SET FechaCreacion = SYSUTCDATETIME() WHERE SKU = N'ELE-001';", ColumnPermissionDenied)]
     [InlineData("CREATE TABLE dbo.NoPermitida (Id INT);", CreateTableDenied)]
     public async Task IsDeniedAndChangesNothing(string sql, int expectedError)
     {
         var antes = await SnapshotAsync();
 
-        var ex = await Assert.ThrowsAsync<SqlException>(() => ScalarAsync(sql));
+        var ex = await Assert.ThrowsAsync<SqlException>(() => RolledBackNonQueryAsync(sql));
 
         Assert.Equal(expectedError, ex.Number);
         Assert.Equal(antes, await SnapshotAsync());
     }
 
-    /// <summary>Row counts and a checksum of the catalog, read as sa.</summary>
+    /// <summary>Row counts and checksums of the catalog, read as sa.</summary>
     private async Task<string> SnapshotAsync()
     {
         await using var connection = new SqlConnection(db.ConnectionString);
@@ -48,7 +67,9 @@ public class UsuarioAplicacionTests(SqlServerFixture db)
             SELECT CONCAT(
                 (SELECT COUNT(*) FROM InventarioDB.dbo.Categorias), '|',
                 (SELECT COUNT(*) FROM InventarioDB.dbo.Productos), '|',
-                (SELECT CHECKSUM_AGG(CHECKSUM(SKU, PrecioUnitario)) FROM InventarioDB.dbo.Productos), '|',
+                (SELECT CHECKSUM_AGG(CHECKSUM(SKU, Nombre, PrecioUnitario, StockActual, Activo, FechaCreacion, FechaModificacion))
+                 FROM InventarioDB.dbo.Productos), '|',
+                (SELECT CHECKSUM_AGG(CHECKSUM(Nombre, Descripcion, Activo, FechaModificacion)) FROM InventarioDB.dbo.Categorias), '|',
                 OBJECT_ID(N'InventarioDB.dbo.NoPermitida'));
             """,
             connection);
@@ -63,6 +84,23 @@ public class UsuarioAplicacionTests(SqlServerFixture db)
         await connection.OpenAsync();
         await using var command = new SqlCommand(sql, connection);
         return await command.ExecuteScalarAsync();
+    }
+
+    /// <summary>Runs as InventarioApi inside a transaction that is always rolled back.</summary>
+    private async Task<int> RolledBackNonQueryAsync(string sql)
+    {
+        await using var connection = new SqlConnection(db.AppConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync();
+        try
+        {
+            await using var command = new SqlCommand(sql, connection, transaction);
+            return await command.ExecuteNonQueryAsync();
+        }
+        finally
+        {
+            await transaction.RollbackAsync();
+        }
     }
 #pragma warning restore CA2100
 }

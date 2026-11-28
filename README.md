@@ -52,7 +52,9 @@ dotnet test InventarioDb.sln  # spins up its own isolated SQL Server (random por
   y `vw_Kardex`, y 27 movimientos de ejemplo que dan stock a los productos
   (`database/scripts/2NN_*.sql`; ver «Movimientos de inventario»).
 - Login y usuario `InventarioApi` (rol `RolApiInventario`) para la API: lee tablas y vistas y
-  ejecuta procedimientos; **no** puede borrar, insertar, actualizar ni cambiar el esquema.
+  ejecuta procedimientos, inserta y actualiza categorías y productos; **no** puede borrar
+  (se desactiva con `Activo = 0`), cambiar `StockActual` directamente (solo con
+  `sp_RegistrarMovimiento`) ni cambiar el esquema.
   Su contraseña es `APP_DB_PASSWORD` de `.env`.
 
 ### Conectarse desde .NET

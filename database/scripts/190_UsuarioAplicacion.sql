@@ -4,10 +4,12 @@
 -- como variable sqlcmd $(APP_DB_PASSWORD): compose la pasa con -v y las pruebas en C# la sustituyen.
 -- Si el login ya existe se le pone la contraseña de .env, así .env es la única fuente.
 --
--- Decisión del dueño (pendiente; respuesta asumida): la API lee tablas y vistas y ejecuta
--- procedimientos, pero NO borra (DENY DELETE) y tampoco inserta ni actualiza directamente;
--- cambia datos solo mediante procedimientos almacenados. Para permitir escribir en el catálogo,
--- añadir aquí: GRANT INSERT, UPDATE ON SCHEMA::dbo TO RolApiInventario;
+-- Decisión del dueño (2026-11-28, ver docs/brief.md): la API lee tablas y vistas, ejecuta
+-- procedimientos e INSERTA y ACTUALIZA el catálogo (Categorias y Productos). NO borra
+-- (DENY DELETE: se desactiva con Activo = 0) ni cambia el esquema.
+-- Productos.StockActual queda fuera del UPDATE y MovimientosInventario sin INSERT/UPDATE: el
+-- stock solo cambia con sp_RegistrarMovimiento, así el kárdex siempre cuadra.
+-- Los permisos de escritura están al final de este archivo.
 USE master;
 GO
 
@@ -47,4 +49,13 @@ GO
 GRANT SELECT ON SCHEMA::dbo TO RolApiInventario;
 GRANT EXECUTE ON SCHEMA::dbo TO RolApiInventario;
 DENY DELETE ON SCHEMA::dbo TO RolApiInventario;
+GO
+
+-- Escritura del catálogo (decisión del dueño). UPDATE por columnas: StockActual, Id y
+-- FechaCreacion no se pueden cambiar directamente.
+GRANT INSERT ON dbo.Categorias TO RolApiInventario;
+GRANT UPDATE (Nombre, Descripcion, Activo, FechaModificacion) ON dbo.Categorias TO RolApiInventario;
+GRANT INSERT ON dbo.Productos TO RolApiInventario;
+GRANT UPDATE (SKU, Nombre, Descripcion, CategoriaId, PrecioUnitario, StockMinimo, Activo, FechaModificacion)
+    ON dbo.Productos TO RolApiInventario;
 GO

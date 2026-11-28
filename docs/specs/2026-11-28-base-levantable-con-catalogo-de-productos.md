@@ -75,7 +75,9 @@ These become part of the brain. Later features (`movimientos-stock` first) build
      single source of the password.
    - Database role `RolApiInventario`, with `InventarioApi` as member:
      `GRANT SELECT ON SCHEMA::dbo`, `GRANT EXECUTE ON SCHEMA::dbo`, `DENY DELETE ON SCHEMA::dbo`.
-     No `INSERT`, `UPDATE`, `ALTER` or DDL rights (see "Decisions for the owner").
+     Owner decision (2026-11-28, see "Decisions for the owner"): also `GRANT INSERT` on
+     `Categorias` and `Productos`, and `GRANT UPDATE` on their editable columns only (not
+     `StockActual`, `Id`, `FechaCreacion`). No `ALTER` or DDL rights.
    *Why:* schema-level grants also cover the views and procedures that `movimientos-stock` adds
    later (`vw_StockActual`, `vw_Kardex`, `sp_RegistrarMovimiento`), without that feature touching
    permissions; procedures still write through ownership chaining. The explicit `DENY DELETE` is
@@ -174,12 +176,14 @@ Each task ends with the test that proves it; the validate command must pass at t
 7. **Application user.** `190_UsuarioAplicacion.sql` (decision 8).
    *Test:* `database/tests/150_UsuarioAplicacion.sql` — login and user `InventarioApi` exist, user
    is a member of `RolApiInventario`; under `EXECUTE AS USER = N'InventarioApi'` (then `REVERT`),
-   `HAS_PERMS_BY_NAME` says `SELECT` yes, `EXECUTE` on schema yes, `DELETE`/`INSERT`/`UPDATE` on
-   `dbo.Productos` and `dbo.Categorias` no, `ALTER` on schema no.
+   `HAS_PERMS_BY_NAME` says `SELECT` yes, `EXECUTE` on schema yes, `INSERT` on `dbo.Productos`
+   and `dbo.Categorias` yes, `UPDATE` yes on each editable column and no on `StockActual`, `Id`,
+   `FechaCreacion`; `DELETE`, `ALTER` on schema and `CREATE TABLE` no; no direct write on
+   `MovimientosInventario`.
    *Test:* `CatalogoDocker/UsuarioAplicacionTests.cs` — with `AppConnectionString`: connecting
-   lands in `InventarioDB`; `SELECT COUNT(*) FROM dbo.Productos` returns 20; `DELETE`, `INSERT`,
-   `UPDATE` and `CREATE TABLE` each throw `SqlException` number 229 (or 262 for `CREATE TABLE`)
-   and change nothing.
+   lands in `InventarioDB`; `SELECT COUNT(*) FROM dbo.Productos` returns 20; inserting and
+   updating categories and products works (rolled back); `DELETE` throws 229, updating
+   `StockActual` or `FechaCreacion` 230, `CREATE TABLE` 262, and none of them change anything.
 
 8. **Compose, init and env.** Decisions 10–11: volume, healthcheck, `init` service,
    `database/init.sh`, `.env.example`.
@@ -232,10 +236,8 @@ Each task ends with the test that proves it; the validate command must pass at t
 ## Decisions for the owner
 
 - **Can the API write to the catalog tables directly (add and edit products and categories)?**
-  The brief says the app user reads tables and views, runs procedures, and never deletes; it does
-  not say whether it may insert or update. *Assumed (most conservative):* no direct `INSERT` or
-  `UPDATE`; the API reads everything and changes data only through stored procedures (today,
-  `sp_RegistrarMovimiento` from `movimientos-stock`). Until there are procedures for the catalog,
-  the API cannot create or edit products or categories. Kept in one place: the comment and the
-  `GRANT` lines at the top of `database/scripts/190_UsuarioAplicacion.sql`; allowing it is two
-  lines (`GRANT INSERT, UPDATE ON SCHEMA::dbo TO RolApiInventario`).
+  *Decided by the owner (2026-11-28):* yes. `INSERT` on `Categorias` and `Productos`, `UPDATE`
+  on their editable columns; still no `DELETE`. `StockActual` is left out of the `UPDATE` grant
+  and `MovimientosInventario` gets no direct write, so stock only changes through
+  `sp_RegistrarMovimiento` and the kárdex keeps squaring. Kept in the comment and the last
+  `GRANT` block of `database/scripts/190_UsuarioAplicacion.sql`; the brief records it too.

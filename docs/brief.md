@@ -44,6 +44,7 @@ one obvious place so it is easy to change.
 - **¿Se manejan varias monedas en los precios?** — assumed: Una sola moneda, con DECIMAL(18,2) y sin campo de moneda.
 - **¿Cómo funciona un AJUSTE?** — assumed: Suma o resta la cantidad indicada (positiva o negativa, nunca 0), sin dejar nunca el stock negativo.
 - **¿Quién registra cada movimiento?** — assumed: Un campo de texto 'Usuario' opcional que llenará la API; no hay tabla de usuarios ni login en la base.
+- **¿La API puede insertar o actualizar directamente en el catálogo (categorías y productos)?** — decided by the owner (2026-11-28): sí, inserta y actualiza `Categorias` y `Productos`; sigue sin borrar. `StockActual` solo cambia con `sp_RegistrarMovimiento` y los movimientos no se escriben directamente, para que el kárdex cuadre. Kept in `database/scripts/190_UsuarioAplicacion.sql`.
 - **¿Cómo se manejan las contraseñas de la base?** — assumed: La contraseña del usuario sa y la del usuario de la aplicación van en .env, que no se sube al repositorio; solo se versiona .env.example.
 
 ## Out of scope
