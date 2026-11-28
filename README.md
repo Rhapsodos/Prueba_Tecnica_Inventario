@@ -48,6 +48,9 @@ dotnet test InventarioDb.sln  # spins up its own isolated SQL Server (random por
 - Base `InventarioDB` (collation `Modern_Spanish_CI_AS`).
 - Tablas `Categorias` y `Productos`, con claves, índices y restricciones (`database/scripts/1NN_*.sql`).
 - Datos de ejemplo: 5 categorías y 20 productos (stock inicial 0).
+- Tabla `MovimientosInventario`, procedimiento `sp_RegistrarMovimiento`, vistas `vw_StockActual`
+  y `vw_Kardex`, y 27 movimientos de ejemplo que dan stock a los productos
+  (`database/scripts/2NN_*.sql`; ver «Movimientos de inventario»).
 - Login y usuario `InventarioApi` (rol `RolApiInventario`) para la API: lee tablas y vistas y
   ejecuta procedimientos; **no** puede borrar, insertar, actualizar ni cambiar el esquema.
   Su contraseña es `APP_DB_PASSWORD` de `.env`.
@@ -74,6 +77,32 @@ var total = (int)(await command.ExecuteScalarAsync())!;
   o en variables de entorno, nunca en un `appsettings.json` subido a git.
 - `TrustServerCertificate=True` es **solo para local**: el contenedor usa un certificado
   autofirmado. En otros entornos usa un certificado válido.
+
+### Movimientos de inventario
+
+El stock solo cambia con `dbo.sp_RegistrarMovimiento`: guarda el movimiento y actualiza
+`Productos.StockActual` en una transacción, con la fila del producto bloqueada.
+
+```sql
+DECLARE @id BIGINT, @stock INT;
+EXEC dbo.sp_RegistrarMovimiento
+    @ProductoId = 1, @Tipo = N'SALIDA', @Cantidad = 3,          -- ENTRADA, SALIDA o AJUSTE (±)
+    @Motivo = N'Venta', @Referencia = N'F-1001', @Usuario = N'ana',
+    @MovimientoId = @id OUTPUT, @StockResultante = @stock OUTPUT;
+```
+
+| Error | Cuándo |
+| --- | --- |
+| 52001 | Tipo distinto de ENTRADA, SALIDA o AJUSTE |
+| 52002 | Cantidad ≤ 0 en ENTRADA/SALIDA, o 0 en AJUSTE |
+| 52003 | El producto no existe |
+| 52004 | El producto está inactivo |
+| 52005 | Stock insuficiente: el movimiento lo dejaría negativo (no se guarda nada) |
+| 52006 | El stock superaría el máximo de `INT` |
+
+- `vw_StockActual`: stock por producto con su categoría y `BajoStockMinimo`
+  (`StockActual < StockMinimo`).
+- `vw_Kardex`: historial por producto; ordena con `ORDER BY ProductoId, Secuencia`.
 
 Validate everything (format, build, tests):
 
