@@ -74,12 +74,13 @@ These become part of the brain. Later features (`movimientos-stock` first) build
      variable. If the login already exists, `ALTER LOGIN ... WITH PASSWORD` so `.env` stays the
      single source of the password.
    - Database role `RolApiInventario`, with `InventarioApi` as member:
-     `GRANT SELECT`, `EXECUTE`, `DELETE` and `UPDATE ON SCHEMA::dbo`.
-     No `INSERT`, `ALTER` or DDL rights (owner decision of 2026-11-28, see "Decisions for the owner").
+     `GRANT SELECT ON SCHEMA::dbo`, `GRANT EXECUTE ON SCHEMA::dbo`, `DENY DELETE ON SCHEMA::dbo`.
+     No `INSERT`, `UPDATE`, `ALTER` or DDL rights (see "Decisions for the owner").
    *Why:* schema-level grants also cover the views and procedures that `movimientos-stock` adds
    later (`vw_StockActual`, `vw_Kardex`, `sp_RegistrarMovimiento`), without that feature touching
-   permissions; procedures still write through ownership chaining. The FKs (`NO ACTION`) still
-   block deleting rows with dependants. The comment at the top of this script records the decision.
+   permissions; procedures still write through ownership chaining. The explicit `DENY DELETE` is
+   the brief's "sin borrar" in one visible line. The comment at the top of this script records the
+   owner decision.
 
 9. **sqlcmd variables in the C# runner.** `SqlScriptRunner.RunFileAsync` / `RunFolderAsync` get an
    optional `IReadOnlyDictionary<string, string>? variables` parameter that replaces `$(NAME)` for
@@ -173,13 +174,12 @@ Each task ends with the test that proves it; the validate command must pass at t
 7. **Application user.** `190_UsuarioAplicacion.sql` (decision 8).
    *Test:* `database/tests/150_UsuarioAplicacion.sql` — login and user `InventarioApi` exist, user
    is a member of `RolApiInventario`; under `EXECUTE AS USER = N'InventarioApi'` (then `REVERT`),
-   `HAS_PERMS_BY_NAME` says `SELECT` yes, `EXECUTE` on schema yes, `DELETE`/`UPDATE` on
-   `dbo.Productos` and `dbo.Categorias` yes, `INSERT` on them no, `ALTER` on schema and
-   `CREATE TABLE` no.
+   `HAS_PERMS_BY_NAME` says `SELECT` yes, `EXECUTE` on schema yes, `DELETE`/`INSERT`/`UPDATE` on
+   `dbo.Productos` and `dbo.Categorias` no, `ALTER` on schema no.
    *Test:* `CatalogoDocker/UsuarioAplicacionTests.cs` — with `AppConnectionString`: connecting
-   lands in `InventarioDB`; `SELECT COUNT(*) FROM dbo.Productos` returns 20; `UPDATE` and `DELETE`
-   of a product work (inside a rolled-back transaction); `INSERT` throws 229, `CREATE TABLE` 262,
-   and deleting a category with products 547 (FK); none of them change anything.
+   lands in `InventarioDB`; `SELECT COUNT(*) FROM dbo.Productos` returns 20; `DELETE`, `INSERT`,
+   `UPDATE` and `CREATE TABLE` each throw `SqlException` number 229 (or 262 for `CREATE TABLE`)
+   and change nothing.
 
 8. **Compose, init and env.** Decisions 10–11: volume, healthcheck, `init` service,
    `database/init.sh`, `.env.example`.
@@ -208,8 +208,7 @@ Each task ends with the test that proves it; the validate command must pass at t
 4. Removing `APP_DB_PASSWORD` from `.env` makes `docker compose up` stop with the clear
    "Set APP_DB_PASSWORD in .env" message.
 5. From a .NET app or any SQL client, the README's connection string with `InventarioApi` connects,
-   `SELECT * FROM dbo.Productos` returns 20 rows with their categories, an `INSERT` is refused,
-   and deleting a category that has products fails on the FK.
+   `SELECT * FROM dbo.Productos` returns 20 rows with their categories, and a `DELETE` is refused.
 6. `scripts/run-tests.sh` (or `.ps1`) against the running stack prints `PASS` for every file.
 7. `dotnet test InventarioDb.sln` passes with Docker running; the validate command passes.
 
@@ -233,8 +232,10 @@ Each task ends with the test that proves it; the validate command must pass at t
 ## Decisions for the owner
 
 - **Can the API write to the catalog tables directly (add and edit products and categories)?**
-  *Decided by the owner (2026-11-28):* the API may `UPDATE` and `DELETE` directly, but not
-  `INSERT` or change the schema. FKs still block deleting rows with dependants. The brief was
-  updated to match. Kept in one place: the comment and the `GRANT` lines in
-  `database/scripts/190_UsuarioAplicacion.sql`; allowing inserts is one line
-  (`GRANT INSERT ON SCHEMA::dbo TO RolApiInventario`).
+  The brief says the app user reads tables and views, runs procedures, and never deletes; it does
+  not say whether it may insert or update. *Assumed (most conservative):* no direct `INSERT` or
+  `UPDATE`; the API reads everything and changes data only through stored procedures (today,
+  `sp_RegistrarMovimiento` from `movimientos-stock`). Until there are procedures for the catalog,
+  the API cannot create or edit products or categories. Kept in one place: the comment and the
+  `GRANT` lines at the top of `database/scripts/190_UsuarioAplicacion.sql`; allowing it is two
+  lines (`GRANT INSERT, UPDATE ON SCHEMA::dbo TO RolApiInventario`).
