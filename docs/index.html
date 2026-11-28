@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base de Datos de Inventario</title>
+  <link rel="stylesheet" href="../design/tokens.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: var(--font-family);
+      font-size: var(--font-size-base);
+      line-height: var(--line-height);
+      color: var(--color-text);
+      background: var(--color-surface);
+    }
+    header {
+      background: var(--color-primary);
+      color: var(--color-text-on-primary);
+      padding: var(--space-5) var(--space-4);
+    }
+    h1 {
+      margin: 0 0 var(--space-2);
+      font-size: var(--font-size-title);
+      font-weight: var(--font-weight-bold);
+    }
+    p { margin: 0; max-width: 60ch; }
+    main { padding: var(--space-4); }
+    code {
+      font-family: var(--font-family-mono);
+      border: 1px solid var(--color-accent);
+      border-radius: var(--radius-sm);
+      padding: var(--space-1) var(--space-2);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Base de Datos de Inventario</h1>
+    <p>Base de datos SQL Server dockerizada para gestionar productos, categorías y movimientos de inventario, lista para que una API REST en .NET la consuma.</p>
+  </header>
+  <main>
+    <p>Levántala con <code>docker compose up</code>. Más detalles en el README.</p>
+  </main>
+</body>
+</html>

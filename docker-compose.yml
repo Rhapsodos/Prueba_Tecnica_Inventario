@@ -1,0 +1,17 @@
+# Base stack: only the SQL Server 2022 service.
+# The catalogo-docker feature adds the `init` service (sqlcmd over database/scripts),
+# the persistent volume, the healthcheck and the app-user credentials.
+name: inventario-db
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env (copy .env.example)}
+      MSSQL_PID: Developer
+    ports:
+      # Host port comes from PORT so several copies can run side by side.
+      - "${PORT:-14330}:1433"
+    volumes:
+      - ./database:/database:ro

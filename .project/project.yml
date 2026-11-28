@@ -1,2 +1,3 @@
 # AIOS settings for this project (see AIOS docs/recipes.md). The base step adds the commands.
 branches: { develop: develop, main: main }
+commands: { install: "dotnet restore InventarioDb.sln --locked-mode", validate: "dotnet format InventarioDb.sln --verify-no-changes && dotnet build InventarioDb.sln --no-restore && dotnet test InventarioDb.sln --no-build" }

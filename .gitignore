@@ -1,9 +1,23 @@
-node_modules/
-dist/
-build/
-coverage/
+# .NET build output
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Local env files (only .env.example is versioned)
 .env
 .env.*
 !.env.example
+
+# Coverage
+coverage/
+*.coverage
+
+# OS / tools
 .DS_Store
+Thumbs.db
 .claude/
