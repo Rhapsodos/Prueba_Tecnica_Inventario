@@ -7,7 +7,7 @@
     {
       "id": "catalogo-docker",
       "title": "Base levantable con catálogo de productos",
-      "description": "Archivo docker compose con SQL Server 2022 que al ejecutar 'docker compose up' crea la base 'InventarioDB' (collation Modern_Spanish_CI_AS) y corre en orden los scripts de inicialización, que se pueden ejecutar más de una vez sin romper nada. Tiene volumen persistente, healthcheck y credenciales leídas de un archivo .env, con un .env.example de ejemplo. Tabla Categorias: Id INT IDENTITY PK; Nombre NVARCHAR(100) NOT NULL UNIQUE; Descripcion NVARCHAR(500) NULL; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Tabla Productos: Id INT IDENTITY PK; SKU NVARCHAR(50) NOT NULL UNIQUE; Nombre NVARCHAR(150) NOT NULL con índice; Descripcion NVARCHAR(1000) NULL; CategoriaId INT NOT NULL FK a Categorias con índice; PrecioUnitario DECIMAL(18,2) NOT NULL CHECK >= 0; StockActual INT NOT NULL DEFAULT 0 CHECK >= 0; StockMinimo INT NOT NULL DEFAULT 0 CHECK >= 0; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Carga datos de ejemplo (unas 5 categorías y unos 20 productos) y crea un usuario de aplicación con permisos limitados para la API (lectura de tablas y vistas, ejecución de procedimientos, sin borrar). Queda terminado cuando, desde cero, 'docker compose up' deja la base lista, 'dotnet test' confirma que las tablas, las columnas, las restricciones y los datos existen, y el README explica cómo levantarla y conectarse desde .NET con una cadena de conexión de ejemplo.",
+      "description": "Archivo docker compose con SQL Server 2022 que al ejecutar 'docker compose up' crea la base 'InventarioDB' (collation Modern_Spanish_CI_AS) y corre en orden los scripts de inicialización, que se pueden ejecutar más de una vez sin romper nada. Tiene volumen persistente, healthcheck y credenciales leídas de un archivo .env, con un .env.example de ejemplo. Tabla Categorias: Id INT IDENTITY PK; Nombre NVARCHAR(100) NOT NULL UNIQUE; Descripcion NVARCHAR(500) NULL; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Tabla Productos: Id INT IDENTITY PK; SKU NVARCHAR(50) NOT NULL UNIQUE; Nombre NVARCHAR(150) NOT NULL con índice; Descripcion NVARCHAR(1000) NULL; CategoriaId INT NOT NULL FK a Categorias con índice; PrecioUnitario DECIMAL(18,2) NOT NULL CHECK >= 0; StockActual INT NOT NULL DEFAULT 0 CHECK >= 0; StockMinimo INT NOT NULL DEFAULT 0 CHECK >= 0; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Carga datos de ejemplo (unas 5 categorías y unos 20 productos) y crea un usuario de aplicación con permisos limitados para la API (lectura de tablas y vistas, ejecución de procedimientos, actualización y borrado; sin insertar directamente ni cambiar el esquema). Queda terminado cuando, desde cero, 'docker compose up' deja la base lista, 'dotnet test' confirma que las tablas, las columnas, las restricciones y los datos existen, y el README explica cómo levantarla y conectarse desde .NET con una cadena de conexión de ejemplo.",
       "dependsOn": []
     },
     {
@@ -52,6 +52,10 @@
     {
       "question": "¿Quién registra cada movimiento?",
       "assumed": "Un campo de texto 'Usuario' opcional que llenará la API; no hay tabla de usuarios ni login en la base."
+    },
+    {
+      "question": "¿Qué puede hacer el usuario de la API en las tablas?",
+      "assumed": "Decidido por el dueño (2026-11-28): leer, ejecutar procedimientos, actualizar (UPDATE) y borrar (DELETE); no insertar directamente ni cambiar el esquema. Las claves foráneas siguen impidiendo borrar registros con historial."
     },
     {
       "question": "¿Cómo se manejan las contraseñas de la base?",

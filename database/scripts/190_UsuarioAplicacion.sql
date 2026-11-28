@@ -1,13 +1,14 @@
 -- Usuario de aplicación para la API REST: login y usuario InventarioApi, rol RolApiInventario.
 --
--- Decisión del dueño (brief): la contraseña va en .env (APP_DB_PASSWORD), nunca en git. Llega
+-- La contraseña va en .env (APP_DB_PASSWORD), nunca en git. Llega
 -- como variable sqlcmd $(APP_DB_PASSWORD): compose la pasa con -v y las pruebas en C# la sustituyen.
 -- Si el login ya existe se le pone la contraseña de .env, así .env es la única fuente.
 --
--- Decisión del dueño (pendiente; respuesta asumida): la API lee tablas y vistas y ejecuta
--- procedimientos, pero NO borra (DENY DELETE) y tampoco inserta ni actualiza directamente;
--- cambia datos solo mediante procedimientos almacenados. Para permitir escribir en el catálogo,
--- añadir aquí: GRANT INSERT, UPDATE ON SCHEMA::dbo TO RolApiInventario;
+-- Decisión del dueño (2026-11-28, ver docs/brief.md): la API lee tablas y vistas, ejecuta
+-- procedimientos, actualiza y borra. NO inserta directamente (no hay GRANT INSERT) ni cambia el
+-- esquema. Las claves foráneas (ON DELETE NO ACTION) siguen impidiendo borrar una categoría con
+-- productos o un producto con movimientos. Para permitir insertar, añadir:
+--     GRANT INSERT ON SCHEMA::dbo TO RolApiInventario;
 USE master;
 GO
 
@@ -46,5 +47,6 @@ GO
 -- features (vw_StockActual, vw_Kardex, sp_RegistrarMovimiento) sin tocar este archivo.
 GRANT SELECT ON SCHEMA::dbo TO RolApiInventario;
 GRANT EXECUTE ON SCHEMA::dbo TO RolApiInventario;
-DENY DELETE ON SCHEMA::dbo TO RolApiInventario;
+GRANT DELETE ON SCHEMA::dbo TO RolApiInventario;
+GRANT UPDATE ON SCHEMA::dbo TO RolApiInventario;
 GO

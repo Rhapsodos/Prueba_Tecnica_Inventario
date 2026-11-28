@@ -49,7 +49,8 @@ dotnet test InventarioDb.sln  # spins up its own isolated SQL Server (random por
 - Tablas `Categorias` y `Productos`, con claves, índices y restricciones (`database/scripts/1NN_*.sql`).
 - Datos de ejemplo: 5 categorías y 20 productos (stock inicial 0).
 - Login y usuario `InventarioApi` (rol `RolApiInventario`) para la API: lee tablas y vistas y
-  ejecuta procedimientos; **no** puede borrar, insertar, actualizar ni cambiar el esquema.
+  ejecuta procedimientos, actualiza y borra; **no** puede insertar directamente ni cambiar el
+  esquema. Las claves foráneas impiden borrar una categoría que tiene productos.
   Su contraseña es `APP_DB_PASSWORD` de `.env`.
 
 ### Conectarse desde .NET
