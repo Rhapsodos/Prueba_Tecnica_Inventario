@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Inventario.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Inventario.Api\Inventario.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Reuses the database harness: builds InventarioDB from database/scripts like the DB tests do. -->
+    <Compile Include="..\InventarioDb.Tests\Infrastructure\RepoPaths.cs" Link="Database\RepoPaths.cs" />
+    <Compile Include="..\InventarioDb.Tests\Infrastructure\SqlBatchSplitter.cs" Link="Database\SqlBatchSplitter.cs" />
+    <Compile Include="..\InventarioDb.Tests\Infrastructure\SqlScriptRunner.cs" Link="Database\SqlScriptRunner.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
