@@ -113,6 +113,71 @@ EXEC dbo.sp_RegistrarMovimiento
   (`StockActual < StockMinimo`).
 - `vw_Kardex`: historial por producto; ordena con `ORDER BY ProductoId, Secuencia`.
 
+## API REST
+
+API en .NET 10 sobre `InventarioDB`, conectada como el usuario limitado `InventarioApi`.
+Arquitectura por capas con CQRS: **Entity Framework Core para leer** y **Dapper para escribir**.
+
+```
+src/Inventario.Domain          entidades con sus reglas (Category, Product, InventoryMovement)
+src/Inventario.Application     comandos, consultas, validadores, reglas de negocio (CQRS)
+src/Inventario.Infrastructure  lecturas con EF Core, escrituras con Dapper y sp_RegistrarMovimiento
+src/Inventario.Api             controladores, errores ProblemDetails en español, configuración
+tests/Inventario.UnitTests          dominio, handlers, validadores y reglas de Clean Code (sin Docker)
+tests/Inventario.IntegrationTests   la API real contra un SQL Server en contenedor
+```
+
+### Ejecutarla
+
+Con la base levantada (`docker compose up -d`), la API lee la cadena de conexión de la variable
+de entorno **`INVENTARIO_DB_CONNECTION`** (no hay cadenas en `appsettings.json`; sin la variable no arranca):
+
+```powershell
+$env:INVENTARIO_DB_CONNECTION = "Server=localhost,14330;Database=InventarioDB;User Id=InventarioApi;Password=<APP_DB_PASSWORD>;Encrypt=True;TrustServerCertificate=True"
+dotnet run --project src/Inventario.Api      # http://localhost:5080/swagger
+```
+
+```bash
+export INVENTARIO_DB_CONNECTION="Server=localhost,14330;Database=InventarioDB;User Id=InventarioApi;Password=<APP_DB_PASSWORD>;Encrypt=True;TrustServerCertificate=True"
+dotnet run --project src/Inventario.Api
+```
+
+Swagger UI queda en `/swagger`; `src/Inventario.Api/Inventario.Api.http` tiene peticiones de ejemplo.
+
+### Endpoints
+
+| Método | Ruta | Respuesta |
+| --- | --- | --- |
+| GET | `/api/categories?includeInactive=` | 200 lista |
+| GET | `/api/categories/{id}` | 200 / 404 |
+| POST | `/api/categories` | 201 / 400 / 409 |
+| PUT | `/api/categories/{id}` | 200 / 400 / 404 / 409 |
+| DELETE | `/api/categories/{id}` | 204 (la desactiva) / 404 / 409 |
+| GET | `/api/products?page=&pageSize=&categoryId=&search=&includeInactive=&belowMinimumStock=` | 200 página |
+| GET | `/api/products/{id}` | 200 / 404 |
+| POST | `/api/products` | 201 / 400 / 409 / 422 |
+| PUT | `/api/products/{id}` | 200 / 400 / 404 / 409 / 422 |
+| DELETE | `/api/products/{id}` | 204 (lo desactiva) / 404 |
+| GET | `/api/products/{id}/movements` | 200 kárdex en orden cronológico / 404 |
+| POST | `/api/inventory-movements` | 201 / 400 / 404 / 422 |
+| GET | `/api/inventory-movements/{id}` | 200 / 404 |
+
+- **DELETE no borra**: desactiva (`isActive: false`), como pide el brief; `PUT` con `isActive: true` reactiva.
+  Una categoría con productos activos no se puede desactivar (409).
+- **Movimientos**: `type` es `Entry`, `Exit` o `Adjustment` (el ajuste suma o resta según el signo de
+  `quantity`). Pasan por `sp_RegistrarMovimiento`, que bloquea la fila y rechaza stock negativo (422).
+- **Errores**: `application/problem+json` con `title` y `detail` en español; 400 trae `errors` por campo.
+  400 solicitud inválida · 404 no existe · 409 duplicado o conflicto · 422 regla de negocio.
+- Las fechas van en UTC.
+
+### Reglas de Clean Code
+
+Todo el código y los comentarios están en inglés (los mensajes al usuario, en español); no hay líneas
+en blanco entre líneas de código salvo antes de cada `return`; un tipo por archivo; sin código
+comentado; configuración desde variables de entorno. `tests/Inventario.UnitTests/CleanCode` las
+comprueba sobre `src/` en cada `dotnet test`. Por eso los proyectos de la API usan namespaces con
+llaves: el formateador obliga a dejar una línea en blanco tras un `namespace X;`.
+
 Validate everything (format, build, tests):
 
 ```bash

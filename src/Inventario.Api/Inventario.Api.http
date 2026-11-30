@@ -1,0 +1,45 @@
+@api = http://localhost:5080
+
+GET {{api}}/api/categories
+
+###
+POST {{api}}/api/categories
+Content-Type: application/json
+
+{ "name": "Jardinería", "description": "Plantas y macetas" }
+
+###
+GET {{api}}/api/products?page=1&pageSize=10&search=piña
+
+###
+GET {{api}}/api/products?belowMinimumStock=true
+
+###
+POST {{api}}/api/products
+Content-Type: application/json
+
+{ "sku": "JAR-001", "name": "Maceta de barro", "categoryId": 1, "unitPrice": 59.90, "minimumStock": 5 }
+
+###
+PUT {{api}}/api/products/1
+Content-Type: application/json
+
+{ "sku": "ELE-001", "name": "Audífonos inalámbricos", "categoryId": 1, "unitPrice": 849.00, "minimumStock": 5, "isActive": true }
+
+###
+POST {{api}}/api/inventory-movements
+Content-Type: application/json
+
+{ "productId": 1, "type": "Entry", "quantity": 10, "reason": "Compra", "reference": "OC-100", "user": "ana" }
+
+###
+POST {{api}}/api/inventory-movements
+Content-Type: application/json
+
+{ "productId": 1, "type": "Exit", "quantity": 3, "reason": "Venta", "reference": "F-2001", "user": "ana" }
+
+###
+GET {{api}}/api/products/1/movements
+
+###
+DELETE {{api}}/api/products/1
