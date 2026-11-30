@@ -7,6 +7,9 @@
   <ItemGroup>
     <!-- API (feature api-rest): EF Core for reads, Dapper for writes. -->
     <PackageVersion Include="Dapper" Version="2.1.66" />
+    <!-- Feature api-seguridad-docker: OAuth2 resource server and code coverage. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
