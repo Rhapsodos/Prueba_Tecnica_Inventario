@@ -84,7 +84,7 @@ services:
       INVENTARIO_AUTH_AUDIENCE: inventario-api
       INVENTARIO_AUTH_REQUIRE_HTTPS: "false"
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "${API_PORT:-5080}:8080"
 
 volumes:
   inventario-datos:
