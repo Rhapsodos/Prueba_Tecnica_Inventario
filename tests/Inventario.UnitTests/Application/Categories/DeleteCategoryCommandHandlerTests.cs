@@ -1,0 +1,38 @@
+using Inventario.Application.Categories;
+using Inventario.Application.Categories.Commands;
+using Inventario.Application.Exceptions;
+using Inventario.Domain.Categories;
+namespace Inventario.UnitTests.Application.Categories;
+public sealed class DeleteCategoryCommandHandlerTests
+{
+    private readonly ICategoryWriteRepository repository = Substitute.For<ICategoryWriteRepository>();
+    private readonly DeleteCategoryCommandHandler handler;
+    public DeleteCategoryCommandHandlerTests() =>
+        handler = new DeleteCategoryCommandHandler(repository, new CategoryRules(repository));
+    [Fact]
+    public async Task DeactivatesTheCategoryInsteadOfDeletingIt()
+    {
+        repository.FindByIdAsync(3, Arg.Any<CancellationToken>()).Returns(TestData.ActiveCategory());
+        await handler.HandleAsync(new DeleteCategoryCommand(3), CancellationToken.None);
+        await repository.Received(1).UpdateAsync(Arg.Is<Category>(category => !category.IsActive), Arg.Any<CancellationToken>());
+    }
+    [Fact]
+    public async Task DoesNothingWhenTheCategoryIsAlreadyInactive()
+    {
+        repository.FindByIdAsync(3, Arg.Any<CancellationToken>()).Returns(TestData.InactiveCategory());
+        await handler.HandleAsync(new DeleteCategoryCommand(3), CancellationToken.None);
+        await repository.DidNotReceive().UpdateAsync(Arg.Any<Category>(), Arg.Any<CancellationToken>());
+    }
+    [Fact]
+    public async Task RejectsACategoryWithActiveProducts()
+    {
+        repository.FindByIdAsync(3, Arg.Any<CancellationToken>()).Returns(TestData.ActiveCategory());
+        repository.HasActiveProductsAsync(Arg.Any<Category>(), Arg.Any<CancellationToken>()).Returns(true);
+        await Assert.ThrowsAsync<ResourceConflictException>(
+            () => handler.HandleAsync(new DeleteCategoryCommand(3), CancellationToken.None));
+    }
+    [Fact]
+    public async Task FailsWhenTheCategoryDoesNotExist() =>
+        await Assert.ThrowsAsync<ResourceNotFoundException>(
+            () => handler.HandleAsync(new DeleteCategoryCommand(99), CancellationToken.None));
+}
