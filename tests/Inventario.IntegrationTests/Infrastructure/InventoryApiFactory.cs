@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace Inventario.IntegrationTests.Infrastructure
 {
     public sealed class InventoryApiFactory(InventoryApiSettings settings) : WebApplicationFactory<Program>
@@ -19,8 +18,9 @@ namespace Inventario.IntegrationTests.Infrastructure
                     services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, TrustTestSigningKey));
         private static void TrustTestSigningKey(JwtBearerOptions options)
         {
-            options.Configuration = new OpenIdConnectConfiguration { Issuer = TestTokens.Issuer };
-            options.Configuration.SigningKeys.Add(TestTokens.SigningKey);
+            options.ConfigurationManager = null;
+            options.TokenValidationParameters.ValidIssuer = TestTokens.Issuer;
+            options.TokenValidationParameters.IssuerSigningKey = TestTokens.SigningKey;
         }
     }
 }

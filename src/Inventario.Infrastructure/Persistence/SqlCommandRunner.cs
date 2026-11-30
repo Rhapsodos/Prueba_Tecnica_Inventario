@@ -24,9 +24,9 @@ namespace Inventario.Infrastructure.Persistence
 
                 return await operation(connection);
             }
-            catch (SqlException exception) when (SqlExceptionTranslator.CanTranslate(exception))
+            catch (SqlException exception) when (DatabaseErrorTranslator.CanTranslate(DatabaseError.From(exception)))
             {
-                throw SqlExceptionTranslator.Translate(exception);
+                throw DatabaseErrorTranslator.Translate(DatabaseError.From(exception), exception);
             }
         }
     }
