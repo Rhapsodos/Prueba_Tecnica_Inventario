@@ -58,6 +58,11 @@ Dependencies point inwards: Api → Infrastructure → Application → Domain.
    tests start their own SQL Server container (random port), run `database/scripts`, and call the
    API as `InventarioApi` through `WebApplicationFactory`, with unique SKUs/names per test.
 
+10. **Block-scoped namespaces in the API projects** (`.editorconfig`, scoped section). The
+    formatter that `validate` runs forces a blank line after a file-scoped `namespace X;`, which
+    would break rule 2 in every file; block-scoped namespaces need no blank line.
+11. **Dates are UTC** in every response (EF value converter): the database stores `SYSUTCDATETIME()`.
+
 ## Endpoints
 
 | Method | Route | Result |

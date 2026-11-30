@@ -17,6 +17,10 @@ Base de datos SQL Server dockerizada para gestionar productos, categorías y mov
 SQL Server 2022 in Docker (`docker-compose.yml`) plus .NET 10 tooling only — **no Node, no npm**.
 The "app" is the database: T-SQL scripts build it, xUnit + Testcontainers prove it.
 There is no UI; `docs/index.html` is just the landing page with the name and one-liner.
+Feature `api-rest` adds a .NET 10 REST API in `src/` (CQRS: EF Core reads, Dapper writes) that
+connects as `InventarioApi` via the env var `INVENTARIO_DB_CONNECTION`. API code follows the
+owner's Clean Code rules (brief): English only, no blank line inside code except before `return`,
+one type per file, block-scoped namespaces; `tests/Inventario.UnitTests/CleanCode` checks them.
 
 ## Commands
 
@@ -25,6 +29,7 @@ There is no UI; `docs/index.html` is just the landing page with the name and one
 | Install (restore, lockfile enforced) | `dotnet restore InventarioDb.sln --locked-mode` |
 | Run locally | `cp .env.example .env` then `docker compose up` (host port = `PORT` in `.env`; `PORT=0` picks a free one, see `docker compose port db 1433`) |
 | Test | `dotnet test InventarioDb.sln` (needs Docker running) |
+| Run the API | set `INVENTARIO_DB_CONNECTION`, then `dotnet run --project src/Inventario.Api` (Swagger at `/swagger`) |
 | T-SQL tests against the running stack | `scripts/run-tests.sh` or `scripts/run-tests.ps1` |
 | **Validate** (must pass before a feature is done) | `dotnet format InventarioDb.sln --verify-no-changes && dotnet build InventarioDb.sln --no-restore && dotnet test InventarioDb.sln --no-build` |
 
@@ -51,6 +56,12 @@ scripts/run-tests.{sh,ps1}   run database/tests against the compose stack
 tests/InventarioDb.Tests/    xUnit project
   Infrastructure/            RepoPaths, SqlBatchSplitter (GO), SqlScriptRunner, SqlServerFixture
   Smoke/                     smoke tests of the base
+src/Inventario.Domain/       API: entities with invariants (Category, Product, InventoryMovement)
+src/Inventario.Application/  API: CQRS commands/queries, validators, business rules, ports
+src/Inventario.Infrastructure/ API: EF Core read side, Dapper write side, SQL error translation
+src/Inventario.Api/          API: controllers, ProblemDetails (Spanish), composition root
+tests/Inventario.UnitTests/  API unit tests + Clean Code rule checks (no Docker)
+tests/Inventario.IntegrationTests/ API end to end over its own SQL Server container
 ```
 
 ## How tests work
