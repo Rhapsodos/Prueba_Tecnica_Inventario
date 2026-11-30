@@ -17,6 +17,15 @@
       "dependsOn": [
         "catalogo-docker"
       ]
+    },
+    {
+      "id": "api-rest",
+      "title": "API REST de inventario",
+      "description": "API REST en .NET 8 o superior sobre la base anterior: CRUD de productos y categorías y un endpoint para registrar movimientos de inventario (entrada/salida). Entity Framework para lecturas y Dapper para escrituras, CQRS, POO, TDD, SOLID y Clean Code. Reglas de Clean Code: código y comentarios 100% en inglés (salvo los mensajes que ve el usuario, en español); sin líneas en blanco entre líneas de código salvo una antes de cada return; nombres autodescriptivos; funciones de responsabilidad única (≤ 25 líneas, sin anidar loops o condicionales más de una vez); configuración desde variables de entorno; un archivo por clase o enum; cero código comentado; pasar objetos y no propiedades sueltas como parámetros en lo posible.",
+      "dependsOn": [
+        "catalogo-docker",
+        "movimientos-stock"
+      ]
     }
   ],
   "design": {
@@ -63,7 +72,7 @@
     }
   ],
   "outOfScope": [
-    "La API REST en .NET (será la siguiente etapa)",
+    "Autenticación y autorización de la API (no hay usuarios ni login)",
     "Varios almacenes o bodegas",
     "Usuarios, roles e inicio de sesión",
     "Compras, ventas, proveedores o facturación",
