@@ -80,6 +80,7 @@ namespace Inventario.IntegrationTests.Movements
             var fetched = await api.GetAsync<InventoryMovementResponse>($"/api/inventory-movements/{created.Id}");
             var missing = await api.Http.GetAsync(new Uri("/api/inventory-movements/999999999", UriKind.Relative));
             Assert.Equal(created, fetched);
+            Assert.Equal(DateTimeKind.Utc, fetched.Date.Kind);
             Assert.Equal(("Compra", "OC-1", "ana", product.Sku), (fetched.Reason, fetched.Reference, fetched.User, fetched.ProductSku));
             await InventoryApiClient.ReadProblemAsync(missing, HttpStatusCode.NotFound);
         }

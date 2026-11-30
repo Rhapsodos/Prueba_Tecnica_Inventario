@@ -24,6 +24,7 @@ namespace Inventario.IntegrationTests.Categories
             Assert.Equal(created, fetched);
             Assert.StartsWith("Jardín", created.Name, StringComparison.Ordinal);
             Assert.True(created.IsActive);
+            Assert.Equal(DateTimeKind.Utc, created.CreatedAt.Kind);
         }
         [Fact]
         public async Task RejectsADuplicateNameIgnoringCase()

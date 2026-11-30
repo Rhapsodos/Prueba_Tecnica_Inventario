@@ -1,6 +1,7 @@
 using Inventario.Domain.Categories;
 using Inventario.Domain.Movements;
 using Inventario.Domain.Products;
+using Inventario.Infrastructure.ReadSide.Configurations;
 using Inventario.Infrastructure.ReadSide.Movements;
 using Inventario.Infrastructure.ReadSide.Products;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,8 @@ namespace Inventario.Infrastructure.ReadSide
         public override int SaveChanges(bool acceptAllChangesOnSuccess) => throw new InvalidOperationException(ReadOnlyMessage);
         public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException(ReadOnlyMessage);
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         protected override void OnModelCreating(ModelBuilder modelBuilder) =>
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryReadDbContext).Assembly);
     }
