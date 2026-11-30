@@ -1,6 +1,8 @@
 using Inventario.Application.Movements.Commands;
-namespace Inventario.Application.Movements;
-public interface IInventoryMovementWriteRepository
+namespace Inventario.Application.Movements
 {
-    Task<long> RegisterAsync(RegisterInventoryMovementCommand command, CancellationToken cancellationToken);
+    public interface IInventoryMovementWriteRepository
+    {
+        Task<long> RegisterAsync(RegisterInventoryMovementCommand command, CancellationToken cancellationToken);
+    }
 }

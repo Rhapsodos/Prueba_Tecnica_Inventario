@@ -1,2 +1,4 @@
-namespace Inventario.Application.Movements.Queries;
-public sealed record GetInventoryMovementByIdQuery(long Id);
+namespace Inventario.Application.Movements.Queries
+{
+    public sealed record GetInventoryMovementByIdQuery(long Id);
+}

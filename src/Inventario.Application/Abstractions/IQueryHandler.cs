@@ -1,5 +1,7 @@
-namespace Inventario.Application.Abstractions;
-public interface IQueryHandler<in TQuery, TResult>
+namespace Inventario.Application.Abstractions
 {
-    Task<TResult> HandleAsync(TQuery query, CancellationToken cancellationToken);
+    public interface IQueryHandler<in TQuery, TResult>
+    {
+        Task<TResult> HandleAsync(TQuery query, CancellationToken cancellationToken);
+    }
 }

@@ -1,10 +1,12 @@
 using FluentValidation;
-namespace Inventario.Application.Categories.Commands;
-public sealed class CreateCategoryCommandValidator : AbstractValidator<CreateCategoryCommand>
+namespace Inventario.Application.Categories.Commands
 {
-    public CreateCategoryCommandValidator()
+    public sealed class CreateCategoryCommandValidator : AbstractValidator<CreateCategoryCommand>
     {
-        RuleFor(command => command.Name).CategoryName();
-        RuleFor(command => command.Description).CategoryDescription();
+        public CreateCategoryCommandValidator()
+        {
+            RuleFor(command => command.Name).CategoryName();
+            RuleFor(command => command.Description).CategoryDescription();
+        }
     }
 }

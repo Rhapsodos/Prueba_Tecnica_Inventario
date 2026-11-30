@@ -1,15 +1,17 @@
-namespace Inventario.Application.Exceptions;
-public sealed class ResourceConflictException : Exception
+namespace Inventario.Application.Exceptions
 {
-    public ResourceConflictException()
+    public sealed class ResourceConflictException : Exception
     {
-    }
-    public ResourceConflictException(string message)
-        : base(message)
-    {
-    }
-    public ResourceConflictException(string message, Exception innerException)
-        : base(message, innerException)
-    {
+        public ResourceConflictException()
+        {
+        }
+        public ResourceConflictException(string message)
+            : base(message)
+        {
+        }
+        public ResourceConflictException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
     }
 }

@@ -1,12 +1,14 @@
 using FluentValidation;
 using Inventario.Application.Validation;
-namespace Inventario.Application.Categories.Commands;
-public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCategoryCommand>
+namespace Inventario.Application.Categories.Commands
 {
-    public UpdateCategoryCommandValidator()
+    public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCategoryCommand>
     {
-        RuleFor(command => command.Id).ValidId("El Id");
-        RuleFor(command => command.Name).CategoryName();
-        RuleFor(command => command.Description).CategoryDescription();
+        public UpdateCategoryCommandValidator()
+        {
+            RuleFor(command => command.Id).ValidId("El Id");
+            RuleFor(command => command.Name).CategoryName();
+            RuleFor(command => command.Description).CategoryDescription();
+        }
     }
 }

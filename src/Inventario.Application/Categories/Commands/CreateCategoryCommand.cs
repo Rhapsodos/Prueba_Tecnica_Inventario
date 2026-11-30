@@ -1,6 +1,8 @@
 using Inventario.Domain.Categories;
-namespace Inventario.Application.Categories.Commands;
-public sealed record CreateCategoryCommand(string Name, string? Description)
+namespace Inventario.Application.Categories.Commands
 {
-    public CategoryDetails ToDetails() => new(Name, Description, IsActive: true);
+    public sealed record CreateCategoryCommand(string Name, string? Description)
+    {
+        public CategoryDetails ToDetails() => new(Name, Description, IsActive: true);
+    }
 }

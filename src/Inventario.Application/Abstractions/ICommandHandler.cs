@@ -1,5 +1,7 @@
-namespace Inventario.Application.Abstractions;
-public interface ICommandHandler<in TCommand, TResult>
+namespace Inventario.Application.Abstractions
 {
-    Task<TResult> HandleAsync(TCommand command, CancellationToken cancellationToken);
+    public interface ICommandHandler<in TCommand, TResult>
+    {
+        Task<TResult> HandleAsync(TCommand command, CancellationToken cancellationToken);
+    }
 }

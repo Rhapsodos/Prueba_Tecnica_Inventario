@@ -24,3 +24,9 @@ trim_trailing_whitespace = false
 dotnet_sort_system_directives_first = true
 csharp_style_namespace_declarations = file_scoped:warning
 dotnet_diagnostic.IDE0005.severity = warning
+
+# API (feature api-rest): the owner's Clean Code rules allow no blank line between code lines
+# except before a return. The formatter forces one after a file-scoped namespace, so the API
+# projects use block-scoped namespaces instead.
+[{src/**.cs,tests/Inventario.UnitTests/**.cs,tests/Inventario.IntegrationTests/**.cs}]
+csharp_style_namespace_declarations = block_scoped:warning

@@ -1,15 +1,17 @@
-namespace Inventario.Domain;
-public sealed class DomainRuleException : Exception
+namespace Inventario.Domain
 {
-    public DomainRuleException()
+    public sealed class DomainRuleException : Exception
     {
-    }
-    public DomainRuleException(string message)
-        : base(message)
-    {
-    }
-    public DomainRuleException(string message, Exception innerException)
-        : base(message, innerException)
-    {
+        public DomainRuleException()
+        {
+        }
+        public DomainRuleException(string message)
+            : base(message)
+        {
+        }
+        public DomainRuleException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
     }
 }
