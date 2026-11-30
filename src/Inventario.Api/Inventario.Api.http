@@ -1,45 +1,68 @@
 @api = http://localhost:5080
+@keycloak = http://localhost:8081
+# Paste here the access_token returned by the first request (valid for 15 minutes).
+@token = paste-the-access-token-here
 
+### 1. Get an OAuth2 token (client credentials). Use the INVENTARIO_CLIENT_SECRET of your .env.
+POST {{keycloak}}/realms/inventario/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=inventario-client&client_secret=cambia-este-secreto-del-cliente
+
+###
+GET {{api}}/health
+
+###
 GET {{api}}/api/categories
+Authorization: Bearer {{token}}
 
 ###
 POST {{api}}/api/categories
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Jardinería", "description": "Plantas y macetas" }
 
 ###
 GET {{api}}/api/products?page=1&pageSize=10&search=piña
+Authorization: Bearer {{token}}
 
 ###
 GET {{api}}/api/products?belowMinimumStock=true
+Authorization: Bearer {{token}}
 
 ###
 POST {{api}}/api/products
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "sku": "JAR-001", "name": "Maceta de barro", "categoryId": 1, "unitPrice": 59.90, "minimumStock": 5 }
 
 ###
 PUT {{api}}/api/products/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "sku": "ELE-001", "name": "Audífonos inalámbricos", "categoryId": 1, "unitPrice": 849.00, "minimumStock": 5, "isActive": true }
 
 ###
 POST {{api}}/api/inventory-movements
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "productId": 1, "type": "Entry", "quantity": 10, "reason": "Compra", "reference": "OC-100", "user": "ana" }
 
 ###
 POST {{api}}/api/inventory-movements
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "productId": 1, "type": "Exit", "quantity": 3, "reason": "Venta", "reference": "F-2001", "user": "ana" }
 
 ###
 GET {{api}}/api/products/1/movements
+Authorization: Bearer {{token}}
 
 ###
 DELETE {{api}}/api/products/1
+Authorization: Bearer {{token}}
