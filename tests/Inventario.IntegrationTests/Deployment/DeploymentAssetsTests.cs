@@ -5,6 +5,8 @@ namespace Inventario.IntegrationTests.Deployment
     public sealed class DeploymentAssetsTests
     {
         private static readonly string Compose = Read("docker-compose.yml");
+        private static readonly string[] DeploymentVariables =
+            ["API_PORT", "KEYCLOAK_PORT", "KEYCLOAK_ADMIN_PASSWORD", "INVENTARIO_CLIENT_SECRET", "INVENTARIO_READER_SECRET"];
         [Fact]
         public void TheDockerfileBuildsLockedAndRunsWithoutRoot()
         {
@@ -64,9 +66,7 @@ namespace Inventario.IntegrationTests.Deployment
         public void TheEnvironmentExampleDefinesTheDeploymentVariables()
         {
             var keys = EnvExample().Keys;
-            Assert.All(
-                new[] { "API_PORT", "KEYCLOAK_PORT", "KEYCLOAK_ADMIN_PASSWORD", "INVENTARIO_CLIENT_SECRET", "INVENTARIO_READER_SECRET" },
-                key => Assert.Contains(key, keys));
+            Assert.All(DeploymentVariables, key => Assert.Contains(key, keys));
         }
         private static IEnumerable<string> ClientScopes(JsonElement client) =>
             client.GetProperty("defaultClientScopes").EnumerateArray().Select(scope => scope.GetString()!);
