@@ -21,6 +21,8 @@ Feature `api-rest` adds a .NET 10 REST API in `src/` (CQRS: EF Core reads, Dappe
 connects as `InventarioApi` via the env var `INVENTARIO_DB_CONNECTION`. API code follows the
 owner's Clean Code rules (brief): English only, no blank line inside code except before `return`,
 one type per file, block-scoped namespaces; `tests/Inventario.UnitTests/CleanCode` checks them.
+Feature `api-seguridad-docker` protects it as an OAuth2 resource server (JWT from Keycloak, scopes
+`inventario.read` / `inventario.write`); integration tests sign their own tokens, no Keycloak needed.
 
 ## Commands
 
@@ -29,7 +31,9 @@ one type per file, block-scoped namespaces; `tests/Inventario.UnitTests/CleanCod
 | Install (restore, lockfile enforced) | `dotnet restore InventarioDb.sln --locked-mode` |
 | Run locally | `cp .env.example .env` then `docker compose up` (host port = `PORT` in `.env`; `PORT=0` picks a free one, see `docker compose port db 1433`) |
 | Test | `dotnet test InventarioDb.sln` (needs Docker running) |
-| Run the API | set `INVENTARIO_DB_CONNECTION`, then `dotnet run --project src/Inventario.Api` (Swagger at `/swagger`) |
+| Run everything (db + init + Keycloak + API) | `cp .env.example .env` then `docker compose up --build -d` (API at `localhost:API_PORT`, default 5080) |
+| Run the API outside Docker | `docker compose up -d db init keycloak`, set `INVENTARIO_DB_CONNECTION` and `INVENTARIO_AUTH_*` (README), then `dotnet run --project src/Inventario.Api` |
+| Coverage | `dotnet tool restore`, then the commands in README, section "Cobertura" (`coverage.runsettings`) |
 | T-SQL tests against the running stack | `scripts/run-tests.sh` or `scripts/run-tests.ps1` |
 | **Validate** (must pass before a feature is done) | `dotnet format InventarioDb.sln --verify-no-changes && dotnet build InventarioDb.sln --no-restore && dotnet test InventarioDb.sln --no-build` |
 
@@ -43,8 +47,11 @@ InventarioDb.sln
 global.json                  SDK: 10.0.100, rolls forward to newer majors
 Directory.Build.props        net10.0, nullable, analyzers, warnings as errors, lockfiles on
 Directory.Packages.props     every NuGet version pinned here (Central Package Management)
-docker-compose.yml           base: only the `db` service (SQL Server 2022)
-.env.example                 PORT and MSSQL_SA_PASSWORD; copy to .env (git-ignored)
+docker-compose.yml           db + init (catalogo-docker) + keycloak + api (api-seguridad-docker)
+Dockerfile                   API image (SDK build with --locked-mode, runtime as non-root `app`)
+keycloak/realm-inventario.json  OAuth2 realm: clients, scopes, audience; secrets via ${ENV} placeholders
+.env.example                 ports, passwords and OAuth2 client secrets; copy to .env (git-ignored)
+dotnet-tools.json            local tools (ReportGenerator for coverage)
 database/
   scripts/NNN_*.sql          numbered, idempotent T-SQL; run in name order
   tests/NNN_*.sql            T-SQL tests; fail by THROW

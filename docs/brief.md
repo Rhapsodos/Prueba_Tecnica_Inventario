@@ -19,6 +19,8 @@ Each one is built separately (some at the same time) and merged into `develop`.
   Tabla MovimientosInventario: Id BIGINT IDENTITY PK; ProductoId INT NOT NULL FK a Productos; Tipo NVARCHAR(10) NOT NULL CHECK IN ('ENTRADA','SALIDA','AJUSTE'); Cantidad INT NOT NULL (CHECK: > 0 para ENTRADA y SALIDA, <> 0 para AJUSTE, que suma o resta); StockAnterior INT NOT NULL; StockResultante INT NOT NULL CHECK >= 0; Motivo NVARCHAR(250) NULL; Referencia NVARCHAR(100) NULL; Usuario NVARCHAR(100) NULL; Fecha DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); índice por (ProductoId, Fecha). El procedimiento almacenado 'sp_RegistrarMovimiento' guarda el movimiento y actualiza Productos.StockActual en una sola transacción, con bloqueo de la fila del producto para que dos movimientos simultáneos no se pisen, y rechaza con un error claro una salida o un ajuste que deje el stock negativo, o cualquier movimiento de un producto inactivo o inexistente. Agrega las vistas 'vw_StockActual' (stock por producto con su categoría y una marca de bajo stock mínimo) y 'vw_Kardex' (historial cronológico por producto), además de movimientos de ejemplo coherentes con el stock de los datos de ejemplo. Queda terminado cuando 'dotnet test' demuestra que las entradas suben el stock, las salidas lo bajan, los ajustes suman o restan, una salida mayor al stock falla sin dejar cambios y el kárdex cuadra con el stock actual.
 - **API REST de inventario** `api-rest` _(after: catalogo-docker, movimientos-stock; added by the owner 2026-11-29)_
   API REST en .NET 8 o superior sobre la base anterior: CRUD de productos y categorías y un endpoint para registrar movimientos de inventario (entrada/salida). Entity Framework para lecturas y Dapper para escrituras, CQRS, POO, TDD, SOLID y Clean Code. Reglas de Clean Code: código y comentarios 100% en inglés (salvo los mensajes que ve el usuario, en español); sin líneas en blanco entre líneas de código salvo una antes de cada `return`; nombres autodescriptivos; funciones de responsabilidad única (≤ 25 líneas, sin anidar loops o condicionales más de una vez); configuración desde variables de entorno; un archivo por clase o enum; cero código comentado; pasar objetos y no propiedades sueltas como parámetros en lo posible.
+- **Seguridad, documentación y despliegue de la API** `api-seguridad-docker` _(after: api-rest; added by the owner 2026-11-29)_
+  Proteger los endpoints con autenticación OAuth2; documentarlos con Swagger; dockerizar la API y la base para un despliegue consistente y fácil de configurar, con un docker-compose.yml que levante la aplicación y la base con un solo comando; pruebas unitarias de los componentes críticos con una cobertura de código adecuada; README.md con instrucciones detalladas para configurar, ejecutar y probar la aplicación.
 
 ## Design
 
@@ -51,7 +53,7 @@ one obvious place so it is easy to change.
 
 ## Out of scope
 
-- Autenticación y autorización de la API (no hay usuarios ni login; ver abajo)
+- Usuarios finales, roles y pantallas de login propias: la API se protege con OAuth2 (servidor de autorización externo, Keycloak), sin tablas de usuarios en la base
 - Varios almacenes o bodegas
 - Usuarios, roles e inicio de sesión
 - Compras, ventas, proveedores o facturación

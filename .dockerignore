@@ -1,0 +1,13 @@
+**/bin
+**/obj
+.env
+.env.*
+.git
+.vs
+.idea
+.claude
+TestResults
+coverage
+tests
+database
+docs

@@ -26,6 +26,14 @@
         "catalogo-docker",
         "movimientos-stock"
       ]
+    },
+    {
+      "id": "api-seguridad-docker",
+      "title": "Seguridad, documentación y despliegue de la API",
+      "description": "Proteger los endpoints con autenticación OAuth2; documentarlos con Swagger; dockerizar la API y la base para un despliegue consistente y fácil de configurar, con un docker-compose.yml que levante la aplicación y la base con un solo comando; pruebas unitarias de los componentes críticos con una cobertura de código adecuada; README.md con instrucciones detalladas para configurar, ejecutar y probar la aplicación.",
+      "dependsOn": [
+        "api-rest"
+      ]
     }
   ],
   "design": {
@@ -72,7 +80,7 @@
     }
   ],
   "outOfScope": [
-    "Autenticación y autorización de la API (no hay usuarios ni login)",
+    "Usuarios finales, roles y pantallas de login propias: la API se protege con OAuth2 (servidor de autorización externo, Keycloak), sin tablas de usuarios en la base",
     "Varios almacenes o bodegas",
     "Usuarios, roles e inicio de sesión",
     "Compras, ventas, proveedores o facturación",
