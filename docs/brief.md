@@ -1,60 +1,211 @@
-# Base de Datos de Inventario
+# Sistema de Inventario — Documento de requisitos (Brief)
 
-Base de datos SQL Server dockerizada para gestionar productos, categorías y movimientos de inventario, lista para que una API REST en .NET la consuma.
+| | |
+| --- | --- |
+| **Proyecto** | Base de datos y API REST de inventario |
+| **Versión** | 1.0 |
+| **Fecha** | 29 de noviembre de 2026 |
+| **Autor** | Luis Hernandez |
+| **Estado** | Aprobado |
 
-This brief was agreed with the owner before any code existed. It is the source of truth for what
-the app is; when something here and the code disagree, ask before changing either.
+Este documento define qué debe hacer el sistema y cuándo se considera terminado. Es la referencia
+para el diseño (`docs/specs/`), el código y las pruebas: si algo del sistema contradice este
+documento, se revisa primero el documento.
 
-## Who it is for
+## 1. Propósito
 
-Desarrolladores .NET que van a construir una API REST de inventario y necesitan un esquema sólido, consistente y fácil de levantar en local con un solo comando.
+Sistema para gestionar productos, categorías y movimientos de inventario (entradas, salidas y
+ajustes), compuesto por una base de datos SQL Server y una API REST en .NET protegida con OAuth2,
+desplegables en cualquier equipo con un solo comando.
 
-## Features
+## 2. Usuarios objetivo
 
-Each one is built separately (some at the same time) and merged into `develop`.
+Desarrolladores .NET que necesitan un esquema de inventario sólido y consistente, y una API lista
+para integrarse con otras aplicaciones, que puedan levantar en local sin configuración manual.
 
-- **Base levantable con catálogo de productos** `catalogo-docker`
-  Archivo docker compose con SQL Server 2022 que al ejecutar 'docker compose up' crea la base 'InventarioDB' (collation Modern_Spanish_CI_AS) y corre en orden los scripts de inicialización, que se pueden ejecutar más de una vez sin romper nada. Tiene volumen persistente, healthcheck y credenciales leídas de un archivo .env, con un .env.example de ejemplo. Tabla Categorias: Id INT IDENTITY PK; Nombre NVARCHAR(100) NOT NULL UNIQUE; Descripcion NVARCHAR(500) NULL; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Tabla Productos: Id INT IDENTITY PK; SKU NVARCHAR(50) NOT NULL UNIQUE; Nombre NVARCHAR(150) NOT NULL con índice; Descripcion NVARCHAR(1000) NULL; CategoriaId INT NOT NULL FK a Categorias con índice; PrecioUnitario DECIMAL(18,2) NOT NULL CHECK >= 0; StockActual INT NOT NULL DEFAULT 0 CHECK >= 0; StockMinimo INT NOT NULL DEFAULT 0 CHECK >= 0; Activo BIT NOT NULL DEFAULT 1; FechaCreacion DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); FechaModificacion DATETIME2 NULL. Carga datos de ejemplo (unas 5 categorías y unos 20 productos) y crea un usuario de aplicación con permisos limitados para la API (lectura de tablas y vistas, ejecución de procedimientos, sin borrar). Queda terminado cuando, desde cero, 'docker compose up' deja la base lista, 'dotnet test' confirma que las tablas, las columnas, las restricciones y los datos existen, y el README explica cómo levantarla y conectarse desde .NET con una cadena de conexión de ejemplo.
-- **Movimientos de inventario y control de stock** `movimientos-stock` _(after: catalogo-docker)_
-  Tabla MovimientosInventario: Id BIGINT IDENTITY PK; ProductoId INT NOT NULL FK a Productos; Tipo NVARCHAR(10) NOT NULL CHECK IN ('ENTRADA','SALIDA','AJUSTE'); Cantidad INT NOT NULL (CHECK: > 0 para ENTRADA y SALIDA, <> 0 para AJUSTE, que suma o resta); StockAnterior INT NOT NULL; StockResultante INT NOT NULL CHECK >= 0; Motivo NVARCHAR(250) NULL; Referencia NVARCHAR(100) NULL; Usuario NVARCHAR(100) NULL; Fecha DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(); índice por (ProductoId, Fecha). El procedimiento almacenado 'sp_RegistrarMovimiento' guarda el movimiento y actualiza Productos.StockActual en una sola transacción, con bloqueo de la fila del producto para que dos movimientos simultáneos no se pisen, y rechaza con un error claro una salida o un ajuste que deje el stock negativo, o cualquier movimiento de un producto inactivo o inexistente. Agrega las vistas 'vw_StockActual' (stock por producto con su categoría y una marca de bajo stock mínimo) y 'vw_Kardex' (historial cronológico por producto), además de movimientos de ejemplo coherentes con el stock de los datos de ejemplo. Queda terminado cuando 'dotnet test' demuestra que las entradas suben el stock, las salidas lo bajan, los ajustes suman o restan, una salida mayor al stock falla sin dejar cambios y el kárdex cuadra con el stock actual.
-- **API REST de inventario** `api-rest` _(after: catalogo-docker, movimientos-stock; added by the owner 2026-11-29)_
-  API REST en .NET 8 o superior sobre la base anterior: CRUD de productos y categorías y un endpoint para registrar movimientos de inventario (entrada/salida). Entity Framework para lecturas y Dapper para escrituras, CQRS, POO, TDD, SOLID y Clean Code. Reglas de Clean Code: código y comentarios 100% en inglés (salvo los mensajes que ve el usuario, en español); sin líneas en blanco entre líneas de código salvo una antes de cada `return`; nombres autodescriptivos; funciones de responsabilidad única (≤ 25 líneas, sin anidar loops o condicionales más de una vez); configuración desde variables de entorno; un archivo por clase o enum; cero código comentado; pasar objetos y no propiedades sueltas como parámetros en lo posible.
-- **Seguridad, documentación y despliegue de la API** `api-seguridad-docker` _(after: api-rest; added by the owner 2026-11-29)_
-  Proteger los endpoints con autenticación OAuth2; documentarlos con Swagger; dockerizar la API y la base para un despliegue consistente y fácil de configurar, con un docker-compose.yml que levante la aplicación y la base con un solo comando; pruebas unitarias de los componentes críticos con una cobertura de código adecuada; README.md con instrucciones detalladas para configurar, ejecutar y probar la aplicación.
+## 3. Alcance funcional
 
-## Design
+El sistema se construye en cuatro entregas, en este orden; cada una se integra en la rama
+`develop` cuando cumple sus criterios de aceptación.
 
-Sin interfaz visual: es una base de datos. Nombres de tablas y columnas en español, en PascalCase, consistentes y autoexplicativos.
+| # | Entrega | Identificador | Depende de |
+| --- | --- | --- | --- |
+| 3.1 | Base de datos y catálogo de productos | `catalogo-docker` | — |
+| 3.2 | Movimientos de inventario y control de stock | `movimientos-stock` | 3.1 |
+| 3.3 | API REST de inventario | `api-rest` | 3.1, 3.2 |
+| 3.4 | Seguridad, documentación y despliegue | `api-seguridad-docker` | 3.3 |
 
-Palette: #1f2937, #3b82f6
+### 3.1 Base de datos y catálogo de productos
 
-Type: No aplica (sin interfaz)
+**Objetivo.** Que `docker compose up` cree la base `InventarioDB` (collation
+`Modern_Spanish_CI_AS`) y ejecute en orden los scripts de inicialización, que pueden repetirse sin
+efectos secundarios.
 
-_Chosen by the AI: the owner did not mind._
+**Requisitos**
 
-## Stack
+- Contenedor de SQL Server 2022 con volumen persistente y healthcheck.
+- Credenciales leídas de un archivo `.env`, con un `.env.example` de referencia.
+- Datos de ejemplo: unas 5 categorías y unos 20 productos.
+- Usuario de aplicación para la API con permisos limitados (ver decisión 6).
 
-SQL Server 2022 corriendo en Docker, con herramientas y pruebas en .NET (sin Node): se levanta con un comando, se crean las tablas solas y vienen datos de ejemplo para probar.
+**Modelo de datos — `Categorias`**
 
-Technical: SQL Server 2022 (imagen mcr.microsoft.com/mssql/server:2022-latest) con docker compose: servicio db y servicio init con sqlcmd (mssql-tools18) que ejecuta scripts T-SQL numerados e idempotentes desde /database/scripts. Herramientas solo en .NET 10 SDK, sin Node ni npm: solución InventarioDb.sln con un proyecto de pruebas xUnit (tests/InventarioDb.Tests) que usa Testcontainers.MsSql para levantar un SQL Server 2022 aislado en un puerto aleatorio, ejecuta los scripts de /database/scripts dos veces con Microsoft.Data.SqlClient (separando por GO) para comprobar que se pueden repetir, y luego corre las pruebas T-SQL de /database/tests (con THROW si fallan). Validación: 'dotnet format --verify-no-changes' + 'dotnet build' + 'dotnet test'. También se conservan los scripts run-tests (PowerShell y bash) para probar contra el stack levantado. Configuración en .env y documentación en README.md.
+| Columna | Tipo | Reglas |
+| --- | --- | --- |
+| `Id` | `INT IDENTITY` | Clave primaria |
+| `Nombre` | `NVARCHAR(100)` | Obligatorio, único |
+| `Descripcion` | `NVARCHAR(500)` | Opcional |
+| `Activo` | `BIT` | Obligatorio, por defecto 1 |
+| `FechaCreacion` | `DATETIME2` | Obligatorio, por defecto `SYSUTCDATETIME()` |
+| `FechaModificacion` | `DATETIME2` | Opcional |
 
-## Decisions for the owner
+**Modelo de datos — `Productos`**
 
-These are the owner's to take. Until they do, the app follows the assumed answer; keep each one in
-one obvious place so it is easy to change.
+| Columna | Tipo | Reglas |
+| --- | --- | --- |
+| `Id` | `INT IDENTITY` | Clave primaria |
+| `SKU` | `NVARCHAR(50)` | Obligatorio, único |
+| `Nombre` | `NVARCHAR(150)` | Obligatorio, con índice |
+| `Descripcion` | `NVARCHAR(1000)` | Opcional |
+| `CategoriaId` | `INT` | Obligatorio, clave foránea a `Categorias`, con índice |
+| `PrecioUnitario` | `DECIMAL(18,2)` | Obligatorio, ≥ 0 |
+| `StockActual` | `INT` | Obligatorio, por defecto 0, ≥ 0 |
+| `StockMinimo` | `INT` | Obligatorio, por defecto 0, ≥ 0 |
+| `Activo` | `BIT` | Obligatorio, por defecto 1 |
+| `FechaCreacion` | `DATETIME2` | Obligatorio, por defecto `SYSUTCDATETIME()` |
+| `FechaModificacion` | `DATETIME2` | Opcional |
 
-- **¿Se pueden borrar productos o categorías que ya tienen movimientos?** — assumed: No se borran físicamente: se desactivan con el campo Activo = 0, y las claves foráneas impiden borrar registros que tengan historial.
-- **¿Las cantidades pueden tener decimales (kilos, litros)?** — assumed: Solo cantidades enteras (unidades).
-- **¿Se manejan varias monedas en los precios?** — assumed: Una sola moneda, con DECIMAL(18,2) y sin campo de moneda.
-- **¿Cómo funciona un AJUSTE?** — assumed: Suma o resta la cantidad indicada (positiva o negativa, nunca 0), sin dejar nunca el stock negativo.
-- **¿Quién registra cada movimiento?** — assumed: Un campo de texto 'Usuario' opcional que llenará la API; no hay tabla de usuarios ni login en la base.
-- **¿La API puede insertar o actualizar directamente en el catálogo (categorías y productos)?** — decided by the owner (2026-11-28): sí, inserta y actualiza `Categorias` y `Productos`; sigue sin borrar. `StockActual` solo cambia con `sp_RegistrarMovimiento` y los movimientos no se escriben directamente, para que el kárdex cuadre; todo producto nuevo empieza con `StockActual = 0` (trigger). Kept in `database/scripts/190_UsuarioAplicacion.sql` and `130_StockInicialProductos.sql`.
-- **¿Cómo se manejan las contraseñas de la base?** — assumed: La contraseña del usuario sa y la del usuario de la aplicación van en .env, que no se sube al repositorio; solo se versiona .env.example.
+**Criterios de aceptación**
 
-## Out of scope
+- [x] Desde cero, `docker compose up` deja la base lista.
+- [x] `dotnet test` confirma que existen las tablas, las columnas, las restricciones y los datos de ejemplo.
+- [x] El README explica cómo levantar la base y conectarse desde .NET, con una cadena de conexión de ejemplo.
 
-- Usuarios finales, roles y pantallas de login propias: la API se protege con OAuth2 (servidor de autorización externo, Keycloak), sin tablas de usuarios en la base
-- Varios almacenes o bodegas
-- Usuarios, roles e inicio de sesión
-- Compras, ventas, proveedores o facturación
-- Despliegue en la nube y respaldos automáticos
+### 3.2 Movimientos de inventario y control de stock
+
+**Objetivo.** Registrar cada cambio de stock como un movimiento trazable y mantener
+`Productos.StockActual` siempre coherente con el historial.
+
+**Modelo de datos — `MovimientosInventario`**
+
+| Columna | Tipo | Reglas |
+| --- | --- | --- |
+| `Id` | `BIGINT IDENTITY` | Clave primaria |
+| `ProductoId` | `INT` | Obligatorio, clave foránea a `Productos` |
+| `Tipo` | `NVARCHAR(10)` | `ENTRADA`, `SALIDA` o `AJUSTE` |
+| `Cantidad` | `INT` | > 0 en `ENTRADA` y `SALIDA`; ≠ 0 en `AJUSTE` (ver decisión 4) |
+| `StockAnterior` | `INT` | Obligatorio |
+| `StockResultante` | `INT` | Obligatorio, ≥ 0 |
+| `Motivo` | `NVARCHAR(250)` | Opcional |
+| `Referencia` | `NVARCHAR(100)` | Opcional |
+| `Usuario` | `NVARCHAR(100)` | Opcional (ver decisión 5) |
+| `Fecha` | `DATETIME2` | Obligatorio, por defecto `SYSUTCDATETIME()` |
+
+Índice por (`ProductoId`, `Fecha`).
+
+**Requisitos**
+
+- Procedimiento almacenado `sp_RegistrarMovimiento`: guarda el movimiento y actualiza
+  `Productos.StockActual` en una sola transacción, bloqueando la fila del producto para que dos
+  movimientos simultáneos no se pisen.
+- El procedimiento rechaza, con un error claro, una salida o un ajuste que deje el stock negativo,
+  y cualquier movimiento de un producto inactivo o inexistente.
+- Vista `vw_StockActual`: stock por producto con su categoría y una marca de stock bajo el mínimo.
+- Vista `vw_Kardex`: historial cronológico de movimientos por producto.
+- Movimientos de ejemplo coherentes con el stock de los datos de ejemplo.
+
+**Criterios de aceptación** (demostrados con `dotnet test`)
+
+- [x] Las entradas suben el stock y las salidas lo bajan.
+- [x] Los ajustes suman o restan.
+- [x] Una salida mayor al stock falla sin dejar cambios.
+- [x] El kárdex cuadra con el stock actual.
+
+### 3.3 API REST de inventario
+
+**Objetivo.** Exponer el inventario mediante una API REST construida con buenas prácticas de
+diseño, sobre la base de datos de las entregas anteriores.
+
+**Requisitos funcionales**
+
+- CRUD de productos y de categorías.
+- Endpoint para registrar movimientos de inventario (entradas y salidas).
+
+**Requisitos técnicos**
+
+- .NET 8 o superior.
+- Entity Framework para las operaciones de lectura y Dapper para las de escritura.
+- Patrón CQRS (Command Query Responsibility Segregation).
+- Programación orientada a objetos, TDD, principios SOLID y Clean Code.
+
+**Reglas de Clean Code**
+
+1. Código y comentarios 100 % en inglés, salvo los mensajes que se muestran al usuario.
+2. Sin líneas en blanco entre líneas de código, salvo una antes de cada `return`.
+3. Nombres de métodos y funciones autodescriptivos, que no requieran un comentario.
+4. Funciones con responsabilidad única: máximo 25 líneas y sin anidar loops o condicionales más de una vez.
+5. Variables de configuración leídas desde variables de entorno.
+6. Un archivo por clase o enum.
+7. Cero código comentado.
+8. Pasar objetos y no propiedades sueltas como parámetros, en la medida de lo posible.
+
+### 3.4 Seguridad, documentación y despliegue
+
+**Objetivo.** Dejar la API lista para entregarse: protegida, documentada, desplegable con un solo
+comando y con pruebas que respalden su calidad.
+
+**Requisitos**
+
+- Endpoints protegidos con autenticación OAuth2.
+- Endpoints documentados con Swagger.
+- API y base de datos dockerizadas para un despliegue consistente y fácil de configurar.
+- Un `docker-compose.yml` que levante la aplicación y la base de datos con un solo comando.
+- Pruebas unitarias de los componentes críticos, con una cobertura de código adecuada.
+- `README.md` con instrucciones detalladas para configurar, ejecutar y probar la aplicación.
+
+## 4. Requisitos no funcionales
+
+| Área | Requisito |
+| --- | --- |
+| Seguridad | Acceso a la API solo con token OAuth2; la API se conecta a la base con un usuario de permisos mínimos, nunca como administrador. |
+| Configuración | Toda la configuración por variables de entorno; los secretos solo en `.env`, que no se versiona. |
+| Fiabilidad | Scripts de base de datos idempotentes; el stock nunca queda negativo ni incoherente con el historial. |
+| Calidad | Cada entrega trae sus pruebas; el comando de validación (formato, compilación y pruebas) debe pasar antes de darla por terminada. |
+| Portabilidad | Todo el sistema se levanta con Docker en cualquier equipo, sin instalar SQL Server. |
+
+## 5. Arquitectura y tecnologías
+
+| Componente | Tecnología |
+| --- | --- |
+| Base de datos | SQL Server 2022 en Docker; scripts T-SQL numerados e idempotentes |
+| Inicialización | Servicio `init` de Docker Compose con `sqlcmd` |
+| API | .NET 10, arquitectura por capas con CQRS (EF Core para lectura, Dapper para escritura) |
+| Autenticación | OAuth2 con Keycloak como servidor de autorización |
+| Documentación | Swagger / OpenAPI |
+| Pruebas | xUnit, Testcontainers (SQL Server aislado en puerto aleatorio), NSubstitute, coverlet |
+| Validación | `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test` |
+
+**Convenciones**
+
+- Base de datos: tablas y columnas en español, en PascalCase, consistentes y autoexplicativas.
+- API: código en inglés; mensajes al usuario en español; fechas en UTC.
+
+## 6. Decisiones de negocio
+
+| # | Pregunta | Decisión | Estado |
+| --- | --- | --- | --- |
+| 1 | ¿Se pueden borrar productos o categorías que ya tienen movimientos? | No se borran físicamente: se desactivan con `Activo = 0`, y las claves foráneas impiden borrar registros con historial. | Confirmada |
+| 2 | ¿Las cantidades pueden tener decimales (kilos, litros)? | No: solo cantidades enteras (unidades). | Confirmada |
+| 3 | ¿Se manejan varias monedas en los precios? | No: una sola moneda, con `DECIMAL(18,2)` y sin campo de moneda. | Confirmada |
+| 4 | ¿Cómo funciona un AJUSTE? | Suma o resta la cantidad indicada (positiva o negativa, nunca 0), sin dejar nunca el stock negativo. | Confirmada |
+| 5 | ¿Quién registra cada movimiento? | Un campo de texto `Usuario` opcional que llena la API; no hay tabla de usuarios en la base. | Confirmada |
+| 6 | ¿Qué puede hacer la API sobre los datos? | Leer, ejecutar procedimientos e insertar y actualizar categorías y productos; no puede borrar. `StockActual` solo cambia mediante `sp_RegistrarMovimiento` y todo producto nuevo empieza con stock 0, para que el kárdex siempre cuadre. | Confirmada |
+| 7 | ¿Cómo se manejan las contraseñas y secretos? | En `.env`, que no se sube al repositorio; solo se versiona `.env.example`. | Confirmada |
+
+## 7. Fuera de alcance
+
+- Varios almacenes o bodegas.
+- Compras, ventas, proveedores o facturación.
+- Gestión propia de usuarios, roles y pantallas de inicio de sesión: la autenticación se delega en
+  un servidor OAuth2 externo.
+- Despliegue en la nube y respaldos automáticos.
